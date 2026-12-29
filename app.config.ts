@@ -2,8 +2,8 @@ import { ConfigContext, ExpoConfig } from "expo/config";
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: process.env.EXPO_PUBLIC_APP_NAME || "SMARTHRM",
-  slug: "smarthrm",
+  name: process.env.EXPO_PUBLIC_APP_NAME || "THOHO HRM",
+  slug: "thoho-hrm-mobile",
   version: "1.0.0",
   orientation: "portrait",
   icon: "./src/assets/images/icon.png",
@@ -28,13 +28,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         NSAllowsArbitraryLoads: true,
       },
       NSLocationWhenInUseUsageDescription:
-        "Cho phép SMARTHRM truy cập vị trí để chấm công GPS tại chi nhánh.",
+        "Cho phép THOHO HRM truy cập vị trí để chấm công GPS tại chi nhánh.",
     },
   },
   android: {
     adaptiveIcon: {
       foregroundImage: "./src/assets/images/adaptive-icon.png",
-      backgroundColor: "#ffffff",
+      backgroundColor: "#2352E0",
     },
     predictiveBackGestureEnabled: false,
     package: process.env.EXPO_PUBLIC_BUNDLE_ID || "com.hrm.mobile",
@@ -59,7 +59,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-location",
       {
         locationWhenInUsePermission:
-          "Cho phép SMARTHRM truy cập vị trí để chấm công GPS tại chi nhánh.",
+          "Cho phép THOHO HRM truy cập vị trí để chấm công GPS tại chi nhánh.",
       },
     ],
     [

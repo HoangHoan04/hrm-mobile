@@ -60,7 +60,7 @@ export const vi = {
     modalTitle: "Liên hệ bộ phận Nhân sự",
     modalSubtitle: "Chúng tôi sẵn sàng hỗ trợ bạn tạo tài khoản",
     modalBody:
-      "Hệ thống SMARTHRM không hỗ trợ tự đăng ký. Tài khoản của bạn được cấp và quản lý bởi bộ phận Nhân sự của công ty.",
+      "Hệ thống THOHO HRM không hỗ trợ tự đăng ký. Tài khoản của bạn được cấp và quản lý bởi bộ phận Nhân sự của công ty.",
     modalDeptVal: "Phòng Nhân sự",
     modalHours: "Giờ làm việc",
     modalHoursVal: "08:00 - 17:30 (Thứ 2 - Thứ 6)",
@@ -147,10 +147,10 @@ export const vi = {
     locationDenied: "Vui lòng cấp quyền vị trí trong Cài đặt để chấm công GPS.",
     notifTitle: "Quyền gửi thông báo",
     notifBody:
-      "Cho phép SMARTHRM gửi thông báo nhắc nhở chấm công, nhận lương, tin tức mới?",
+      "Cho phép THOHO HRM gửi thông báo nhắc nhở chấm công, nhận lương, tin tức mới?",
     cameraTitle: "Quyền truy cập Camera",
     cameraBody:
-      "Cho phép SMARTHRM sử dụng camera của thiết bị để quét mã QR và xác thực khuôn mặt?",
+      "Cho phép THOHO HRM sử dụng camera của thiết bị để quét mã QR và xác thực khuôn mặt?",
     location: "Quyền vị trí",
     notification: "Thông báo",
     camera: "Camera",
@@ -439,7 +439,7 @@ export const vi = {
       "Vui lòng liên hệ Phòng Nhân sự (HR) qua số hotline nội bộ hoặc gửi email tới support@smarthrm.vn để được hỗ trợ.",
     aboutTitle: "Về ứng dụng",
     aboutBody:
-      "SMARTHRM Mobile v1.0.0\nỨng dụng quản lý nhân sự dành cho nhân viên.",
+      "THOHO HRM Mobile v1.0.0\nỨng dụng quản lý nhân sự dành cho nhân viên.",
     passwordRequired: "Vui lòng nhập đầy đủ thông tin mật khẩu.",
     passwordMismatch: "Mật khẩu mới và xác nhận mật khẩu không khớp.",
     passwordSuccess: "Thay đổi mật khẩu thành công.",
@@ -521,7 +521,7 @@ export const vi = {
     skip: "Bỏ qua",
     next: "Tiếp tục",
     signIn: "Đăng nhập",
-    slide1Title: "Chào mừng đến với SMARTHRM!",
+    slide1Title: "Chào mừng đến với THOHO HRM!",
     slide1Desc:
       "Đưa ra quyết định thông minh! Lên lịch rõ ràng cho dự án và ăn mừng thành tích của bạn.",
     slide2Title: "Quản lý áp lực hiệu quả",
@@ -657,7 +657,7 @@ export const vi = {
     security: {
       biometric: "Mở khóa sinh trắc học",
       biometricDesc: "Dùng Face ID / vân tay sau đăng nhập",
-      prompt: "Mở khóa SMARTHRM",
+      prompt: "Mở khóa THOHO HRM",
       enabled: "Đã bật mở khóa sinh trắc học",
       disabled: "Đã tắt mở khóa sinh trắc học",
       stubNote:

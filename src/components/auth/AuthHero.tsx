@@ -1,7 +1,7 @@
 import { LanguageChange } from "@/components/common/LanguageChange";
 import { Feather } from "@expo/vector-icons";
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, {
   Circle,
@@ -20,7 +20,7 @@ interface AuthHeroProps {
   subtitle?: string;
   /** Feather icon shown in the glass badge. */
   icon?: React.ComponentProps<typeof Feather>["name"];
-  /** Shows the SMARTHRM brand line above the title. */
+  /** Shows the THOHO HRM brand line above the title. */
   showBrand?: boolean;
   brandTagline?: string;
   onBack?: () => void;
@@ -101,12 +101,19 @@ export function AuthHero({
       </View>
 
       <View style={styles.badge}>
-        <Feather name={icon} size={26} color="#FFFFFF" />
+        {showBrand ? (
+          <Image
+            source={require("@/assets/images/logo-white.png")}
+            style={{ width: 34, height: 34 }}
+          />
+        ) : (
+          <Feather name={icon} size={26} color="#FFFFFF" />
+        )}
       </View>
 
       {showBrand ? (
         <View style={{ marginBottom: 6 }}>
-          <Text style={styles.brand}>SMARTHRM</Text>
+          <Text style={styles.brand}>THOHO HRM</Text>
           {brandTagline ? (
             <Text style={styles.tagline}>{brandTagline}</Text>
           ) : null}

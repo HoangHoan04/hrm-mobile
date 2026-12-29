@@ -61,7 +61,7 @@ export const en = {
     modalTitle: "Contact HR Department",
     modalSubtitle: "We are ready to help you create an account",
     modalBody:
-      "SMARTHRM does not support self-registration. Your account is issued and managed by the company's HR Department.",
+      "THOHO HRM does not support self-registration. Your account is issued and managed by the company's HR Department.",
     modalDeptVal: "HR Department",
     modalHours: "Working hours",
     modalHoursVal: "08:00 - 17:30 (Monday - Friday)",
@@ -150,10 +150,10 @@ export const en = {
       "Please grant location permission in Settings for GPS attendance.",
     notifTitle: "Notification permission",
     notifBody:
-      "Allow SMARTHRM to send reminders for attendance, payroll, and news?",
+      "Allow THOHO HRM to send reminders for attendance, payroll, and news?",
     cameraTitle: "Camera permission",
     cameraBody:
-      "Allow SMARTHRM to use the device camera for QR scanning and face verification?",
+      "Allow THOHO HRM to use the device camera for QR scanning and face verification?",
     location: "Location",
     notification: "Notifications",
     camera: "Camera",
@@ -440,7 +440,7 @@ export const en = {
     helpBody:
       "Please contact HR via the internal hotline or email support@smarthrm.vn for assistance.",
     aboutTitle: "About",
-    aboutBody: "SMARTHRM Mobile v1.0.0\nEmployee HR management app.",
+    aboutBody: "THOHO HRM Mobile v1.0.0\nEmployee HR management app.",
     passwordRequired: "Please fill in all password fields.",
     passwordMismatch: "New password and confirmation do not match.",
     passwordSuccess: "Password changed successfully.",
@@ -522,7 +522,7 @@ export const en = {
     skip: "Skip",
     next: "Next",
     signIn: "Sign In",
-    slide1Title: "Welcome to SMARTHRM!",
+    slide1Title: "Welcome to THOHO HRM!",
     slide1Desc:
       "Make Smart Decisions! Set clear timelines for projects and celebrate your achievements!",
     slide2Title: "Manage Stress Effectively",
@@ -657,7 +657,7 @@ export const en = {
     security: {
       biometric: "Biometric unlock",
       biometricDesc: "Use Face ID / fingerprint after login",
-      prompt: "Unlock SMARTHRM",
+      prompt: "Unlock THOHO HRM",
       enabled: "Biometric unlock enabled",
       disabled: "Biometric unlock disabled",
       stubNote:

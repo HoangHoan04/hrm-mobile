@@ -1,8 +1,13 @@
-# HRM Mobile (SmartHRM)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.svg">
+  <img src=".github/assets/logo.svg" alt="THOHO HRM" height="72">
+</picture>
 
-Ứng dụng di động của **SmartHRM**, phân hệ nhân sự trong bộ ERP. Nhân viên dùng để chấm công, xin nghỉ, xem lương; quản lý dùng để duyệt đơn và theo dõi nhóm.
+# THOHO HRM Mobile
 
-Viết bằng Expo SDK 58, React Native 0.88 và Expo Router, có tiếng Việt và tiếng Anh, giao diện sáng và tối. Gọi API của [hrm-api](https://github.com/HoangHoan04/hrm-api); phòng nhân sự quản lý dữ liệu ở [hrm-admin](https://github.com/HoangHoan04/hrm-admin).
+Ứng dụng di động của **THOHO HRM**, phân hệ nhân sự trong bộ THOHO ERP. Nhân viên dùng để chấm công, xin nghỉ, xem lương; quản lý dùng để duyệt đơn và theo dõi nhóm.
+
+Viết bằng Expo SDK 58, React Native 0.88 và Expo Router, có tiếng Việt và tiếng Anh, giao diện sáng và tối. Gọi API của [thoho-hrm-api](https://github.com/HoangHoan04/hrm-api); phòng nhân sự quản lý dữ liệu ở [thoho-hrm-admin](https://github.com/HoangHoan04/hrm-admin).
 
 ## Tính năng
 
@@ -28,7 +33,7 @@ Nhân viên đăng nhập bằng email công ty. Tài khoản do phòng nhân s�
 
 ## Chạy trên máy
 
-Cần Node.js, Yarn, `hrm-api` đang chạy ở cổng 5036 và Android Studio hoặc Xcode.
+Cần Node.js, Yarn, `thoho-hrm-api` đang chạy ở cổng 5036 và Android Studio hoặc Xcode.
 
 ```bash
 cp .env.example .env
@@ -77,8 +82,8 @@ src/
 
 Định dạng mã nguồn bằng `yarn format`, kiểm tra bằng `yarn format:check`.
 
-## Các phân hệ khác trong bộ ERP
+## Các phân hệ khác trong bộ THOHO ERP
 
-- Core Platform: [coreplatform-api](https://github.com/HoangHoan04/coreplatform-api), [coreplatform-admin](https://github.com/HoangHoan04/coreplatform-admin)
-- CRM: [crm-api](https://github.com/HoangHoan04/crm-api), [crm-admin](https://github.com/HoangHoan04/crm-admin), [crm-mobile](https://github.com/HoangHoan04/crm-mobile)
-- WMS: [wms-api](https://github.com/HoangHoan04/wms-api), [wms-admin](https://github.com/HoangHoan04/wms-admin)
+- Core Platform: [thoho-core-api](https://github.com/HoangHoan04/coreplatform-api), [thoho-core-admin](https://github.com/HoangHoan04/coreplatform-admin)
+- CRM: [thoho-crm-api](https://github.com/HoangHoan04/crm-api), [thoho-crm-admin](https://github.com/HoangHoan04/crm-admin), [thoho-crm-mobile](https://github.com/HoangHoan04/crm-mobile)
+- WMS: [thoho-wms-api](https://github.com/HoangHoan04/wms-api), [thoho-wms-admin](https://github.com/HoangHoan04/wms-admin)

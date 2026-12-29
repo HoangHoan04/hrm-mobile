@@ -5,12 +5,11 @@ import { Colors } from "@/constants/common/Colors";
 import { useAuthStore } from "@/store/authStore";
 import { useLanguageStore } from "@/store/languageStore";
 import { useThemeStore } from "@/store/themeStore";
-import { Feather } from "@expo/vector-icons";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Slot, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useMemo } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, Image, Text, View } from "react-native";
 
 const queryClient = new QueryClient();
 
@@ -111,25 +110,13 @@ export default function RootLayout() {
               marginBottom: 24,
             }}
           >
-            SMARTHRM
+            THOHO HRM
           </Text>
-          <View
-            style={{
-              width: 120,
-              height: 120,
-              borderRadius: 60,
-              backgroundColor: theme.cardBg,
-              justifyContent: "center",
-              alignItems: "center",
-              shadowColor: "#000",
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.1,
-              shadowRadius: 12,
-              elevation: 5,
-            }}
-          >
-            <Feather name="briefcase" size={48} color={theme.primary} />
-          </View>
+          <Image
+            source={require("@/assets/images/icon.png")}
+            style={{ width: 120, height: 120, borderRadius: 27 }}
+            accessibilityIgnoresInvertColors
+          />
         </View>
 
         <View style={{ paddingBottom: 48, alignItems: "center", gap: 12 }}>

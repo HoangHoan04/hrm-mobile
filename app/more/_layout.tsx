@@ -115,6 +115,10 @@ export default function MoreLayout() {
         name="manager-dashboard"
         options={{ title: t("more.managerDashboard") }}
       />
+      <Stack.Screen
+        name="notifications"
+        options={{ title: t("notifications.title") }}
+      />
       <Stack.Screen name="security" options={{ title: t("more.security") }} />
     </Stack>
   );

@@ -35,6 +35,7 @@ export default function DashboardScreen() {
   const { profile, loading } = useProfile();
   const {
     today,
+    pendingPunches,
     month,
     loadingToday,
     punching,
@@ -429,6 +430,12 @@ export default function DashboardScreen() {
             {attendanceError && !loadingToday ? (
               <Text style={[styles.errorText, { color: theme.danger }]}>
                 {attendanceError}
+              </Text>
+            ) : null}
+
+            {pendingPunches > 0 ? (
+              <Text style={[styles.errorText, { color: theme.textSecondary }]}>
+                {t("attendance.offlinePending", { n: pendingPunches })}
               </Text>
             ) : null}
 

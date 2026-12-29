@@ -67,6 +67,9 @@ export const vi = {
     modalClose: "Đóng",
   },
   login: {
+    twoFactorPrompt: "Nhập mã 6 số từ ứng dụng Authenticator.",
+    twoFactorVerify: "Xác nhận",
+    backToPassword: "Quay lại đăng nhập",
     title: "Đăng nhập",
     username: "Email công ty",
     password: "Mật khẩu",
@@ -79,9 +82,6 @@ export const vi = {
     openEmailFailed: "Không thể mở ứng dụng email",
     socialTitle: "Đăng nhập mạng xã hội",
     socialUnsupported: "Đăng nhập {{platform}} hiện chưa được hỗ trợ.",
-    biometricUnlock: "Mở khóa bằng sinh trắc học",
-    biometricHint: "Thiết bị này đã bật mở khóa sinh trắc học",
-    usePasswordInstead: "Dùng mật khẩu",
     welcome: "Chào mừng trở lại",
     subtitle: "Đăng nhập để tiếp tục công việc của bạn",
     tagline: "Hệ thống quản lý nhân sự",
@@ -212,7 +212,28 @@ export const vi = {
     darkMode: "Dark Mode",
     language: "Ngôn ngữ",
   },
+  notifications: {
+    title: "Cài đặt thông báo",
+    desc: "Chọn loại thông báo muốn nhận",
+    channelName: "Thông báo chung",
+    loadFailed: "Không tải được cài đặt thông báo",
+    channels: "Cách nhận",
+    types: "Loại thông báo",
+    pushEnabled: "Thông báo đẩy trên điện thoại",
+    emailEnabled: "Email",
+    notifyOnLeave: "Nghỉ phép",
+    notifyOnOvertime: "Tăng ca",
+    notifyOnAttendance: "Chấm công",
+    notifyOnPayslip: "Phiếu lương",
+    notifyOnContract: "Hợp đồng",
+    notifyOnRecruitment: "Tuyển dụng",
+  },
   attendance: {
+    offlineSaved:
+      "Đang mất mạng. Lượt chấm công đã lưu trên máy và sẽ tự gửi khi có mạng.",
+    offlinePending: "{{n}} lượt chấm công đang chờ gửi",
+    offlineSent: "Đã gửi lượt chấm công lưu khi mất mạng",
+    offlineRejected: "Lượt chấm công lưu trên máy không được nhận: {{reason}}",
     gpsDisabled:
       "GPS/Location đang tắt. Vui lòng bật dịch vụ vị trí rồi thử lại.",
     locationPermissionRequired:
@@ -575,7 +596,7 @@ export const vi = {
     managerDashboard: "Dashboard QL",
     managerDashboardDesc: "Thẻ KPI team",
     security: "Bảo mật",
-    securityDesc: "Mở khóa sinh trắc học",
+    securityDesc: "Sinh trắc học, xác thực hai bước",
   },
   phaseM: {
     loading: "Đang tải...",
@@ -655,13 +676,32 @@ export const vi = {
       pendingWorkflow: "Hộp duyệt workflow",
     },
     security: {
+      biometricDesc: "Hỏi Face ID hoặc vân tay khi mở ứng dụng",
+      lockedTitle: "Ứng dụng đang khóa",
+      unavailable:
+        "Máy chưa cài vân tay hoặc khuôn mặt. Hãy cài trong phần Cài đặt của máy.",
+      twoFactor: "Xác thực hai bước",
+      twoFactorDesc:
+        "Nhập thêm mã 6 số từ ứng dụng Authenticator khi đăng nhập",
+      twoFactorOn: "Đang bật",
+      twoFactorOff: "Đang tắt",
+      twoFactorSetup: "Thiết lập",
+      twoFactorStep1:
+        "1. Thêm tài khoản vào ứng dụng Authenticator trên máy này, hoặc nhập khóa bên dưới bằng tay.",
+      twoFactorOpenApp: "Mở ứng dụng Authenticator",
+      twoFactorNoApp:
+        "Chưa có ứng dụng Authenticator. Hãy cài rồi thử lại, hoặc nhập khóa bằng tay.",
+      twoFactorStep2: "2. Nhập mã 6 số đang hiện trong ứng dụng.",
+      twoFactorEnable: "Bật xác thực hai bước",
+      twoFactorDisable: "Tắt xác thực hai bước",
+      twoFactorDisableHint: "Nhập mật khẩu và mã 6 số để tắt.",
+      twoFactorEnabled: "Đã bật xác thực hai bước",
+      twoFactorDisabled: "Đã tắt xác thực hai bước",
+      failed: "Không thực hiện được. Vui lòng thử lại.",
       biometric: "Mở khóa sinh trắc học",
-      biometricDesc: "Dùng Face ID / vân tay sau đăng nhập",
       prompt: "Mở khóa THOHO HRM",
       enabled: "Đã bật mở khóa sinh trắc học",
       disabled: "Đã tắt mở khóa sinh trắc học",
-      stubNote:
-        "Tuỳ chọn được lưu cục bộ. Cài expo-local-authentication để dùng đầy đủ Face ID / vân tay.",
       unlockTitle: "Mở khóa bằng sinh trắc học",
       unlockHint: "Thiết bị này đã bật mở khóa sinh trắc học",
       usePassword: "Dùng mật khẩu",

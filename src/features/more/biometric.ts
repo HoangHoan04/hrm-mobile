@@ -1,42 +1,36 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as LocalAuthentication from "expo-local-authentication";
 
 const BIOMETRIC_ENABLED_KEY = "BIOMETRIC_UNLOCK_ENABLED";
+/** Bản cũ tự bật tùy chọn này khi đăng nhập, nên giá trị cũ không phải do người dùng chọn. */
+const OPT_IN_KEY = "BIOMETRIC_UNLOCK_OPT_IN";
+
+export type LocalAuthResult = "success" | "failed" | "unavailable";
 
 export async function getBiometricEnabled(): Promise<boolean> {
-  const value = await AsyncStorage.getItem(BIOMETRIC_ENABLED_KEY);
+  const value = await AsyncStorage.getItem(OPT_IN_KEY);
   return value === "true";
 }
 
 export async function setBiometricEnabled(enabled: boolean): Promise<void> {
-  await AsyncStorage.setItem(BIOMETRIC_ENABLED_KEY, enabled ? "true" : "false");
+  await AsyncStorage.setItem(OPT_IN_KEY, enabled ? "true" : "false");
+  await AsyncStorage.removeItem(BIOMETRIC_ENABLED_KEY);
 }
 
-export async function tryLocalAuth(
+/** Hỏi vân tay hoặc khuôn mặt; sai nhiều lần thì hệ điều hành cho dùng mã khóa máy. */
+export async function authenticateLocally(
   promptMessage: string,
-): Promise<{ ok: boolean; available: boolean; message?: string }> {
-  try {
-    const LocalAuthentication = require("expo-local-authentication");
-    const hasHardware = await LocalAuthentication.hasHardwareAsync();
-    const enrolled = await LocalAuthentication.isEnrolledAsync();
-    if (!hasHardware || !enrolled) {
-      return {
-        ok: false,
-        available: false,
-        message: "Biometric hardware not available or not enrolled",
-      };
-    }
-    const result = await LocalAuthentication.authenticateAsync({
-      promptMessage,
-      cancelLabel: "Cancel",
-      disableDeviceFallback: false,
-    });
-    return { ok: !!result.success, available: true };
-  } catch {
-    return {
-      ok: false,
-      available: false,
-      message:
-        "expo-local-authentication not installed — preference saved only (stub)",
-    };
-  }
+  cancelLabel: string,
+): Promise<LocalAuthResult> {
+  const [hasHardware, enrolled] = await Promise.all([
+    LocalAuthentication.hasHardwareAsync(),
+    LocalAuthentication.isEnrolledAsync(),
+  ]);
+  if (!hasHardware || !enrolled) return "unavailable";
+
+  const result = await LocalAuthentication.authenticateAsync({
+    promptMessage,
+    cancelLabel,
+  });
+  return result.success ? "success" : "failed";
 }

@@ -1,13 +1,25 @@
 import { showAlert, showConfirm } from "@/components/ui/confirm";
+import {
+  applyPending,
+  offlineToday,
+  queuePunch,
+  rememberToday,
+  usePendingPunches,
+  type PunchAction,
+} from "@/features/attendance/offlinePunches";
 import { MobileMonthDto, MobileTodayDto } from "@/features/attendance/types";
-import { getApiErrorMessage, t } from "@/features/common";
-import { showToastError, showToastSuccess } from "@/helper/ToastEventEmitter";
+import { getApiErrorMessage, isNetworkError, t } from "@/features/common";
+import {
+  showToastError,
+  showToastInfo,
+  showToastSuccess,
+} from "@/helper/ToastEventEmitter";
 import { rootApi } from "@/services";
 import { endpoints } from "@/services/api/endpoints";
 import { useAuthStore } from "@/store/authStore";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Linking, Platform } from "react-native";
 
 export async function ensureLocationPermission(): Promise<boolean> {
@@ -63,6 +75,12 @@ function isLocationSetupError(message: string): boolean {
 export function useAttendance() {
   const queryClient = useQueryClient();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const userId = useAuthStore((s) => (s.user?.username as string) ?? "");
+  const allPending = usePendingPunches((s) => s.items);
+  const pending = useMemo(
+    () => allPending.filter((x) => x.userId === userId),
+    [allPending, userId],
+  );
   const [selectedYear, setSelectedYear] = useState(() =>
     new Date().getFullYear(),
   );
@@ -71,20 +89,23 @@ export function useAttendance() {
   );
 
   const {
-    data: today = null,
+    data: serverToday = null,
     isLoading: loadingToday,
     error: todayError,
     refetch: fetchToday,
   } = useQuery<MobileTodayDto | null>({
     queryKey: ["attendance", "today"],
     enabled: isAuthenticated,
+    networkMode: "always",
     queryFn: async () => {
       try {
         const { data } = await rootApi.post(endpoints.timekeeping.today, {}, {
           skipErrorToast: true,
         } as any);
+        if (data) await rememberToday(userId, data);
         return data;
       } catch (err: unknown) {
+        if (isNetworkError(err)) return offlineToday(userId);
         const status = (err as { response?: { status?: number } })?.response
           ?.status;
         if (status !== 401 && status !== 403) {
@@ -94,6 +115,11 @@ export function useAttendance() {
       }
     },
   });
+
+  const today = useMemo(
+    () => applyPending(serverToday, pending),
+    [serverToday, pending],
+  );
 
   const {
     data: month = null,
@@ -123,23 +149,36 @@ export function useAttendance() {
   });
 
   const punchMutation = useMutation({
-    mutationFn: async (action: "checkIn" | "checkOut") => {
+    // Vẫn chạy khi mất mạng để lưu lượt chấm công vào hàng chờ.
+    networkMode: "always",
+    mutationFn: async (action: PunchAction) => {
       const coords = await getPunchCoordinates();
+      const punchedAt = new Date().toISOString();
       const endpoint =
         action === "checkIn"
           ? endpoints.timekeeping.checkIn
           : endpoints.timekeeping.checkOut;
-      const { data } = await rootApi.post(
-        endpoint,
-        {
-          latitude: coords.latitude,
-          longitude: coords.longitude,
-        },
-        { skipErrorToast: true } as any,
-      );
-      return { data, action };
+      // Còn lượt chưa gửi thì xếp sau, để vào ca luôn tới máy chủ trước ra ca.
+      if (pending.length > 0) {
+        await queuePunch({ userId, action, ...coords, punchedAt });
+        return { data: null, action };
+      }
+      try {
+        const { data } = await rootApi.post(endpoint, coords, {
+          skipErrorToast: true,
+        } as any);
+        return { data, action };
+      } catch (err) {
+        if (!isNetworkError(err)) throw err;
+        await queuePunch({ userId, action, ...coords, punchedAt });
+        return { data: null, action };
+      }
     },
     onSuccess: ({ data, action }) => {
+      if (!data) {
+        showToastInfo(t("attendance.offlineSaved"));
+        return;
+      }
       queryClient.setQueryData(["attendance", "today"], data);
       queryClient.invalidateQueries({ queryKey: ["attendance"] });
       queryClient.invalidateQueries({ queryKey: ["profile"] });
@@ -213,6 +252,7 @@ export function useAttendance() {
 
   return {
     today,
+    pendingPunches: pending.length,
     month,
     loadingToday,
     loadingMonth,

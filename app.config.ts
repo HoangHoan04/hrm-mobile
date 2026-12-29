@@ -1,5 +1,8 @@
 import { ConfigContext, ExpoConfig } from "expo/config";
 
+// Bản phát hành chỉ gọi API qua HTTPS.
+const isProduction = process.env.EXPO_PUBLIC_APP_VARIANT === "production";
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: process.env.EXPO_PUBLIC_APP_NAME || "THOHO HRM",
@@ -25,7 +28,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundleIdentifier: process.env.EXPO_PUBLIC_BUNDLE_ID || "com.hrm.mobile",
     infoPlist: {
       NSAppTransportSecurity: {
-        NSAllowsArbitraryLoads: true,
+        NSAllowsArbitraryLoads: !isProduction,
       },
       NSLocationWhenInUseUsageDescription:
         "Cho phép THOHO HRM truy cập vị trí để chấm công GPS tại chi nhánh.",
@@ -39,7 +42,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     predictiveBackGestureEnabled: false,
     package: process.env.EXPO_PUBLIC_BUNDLE_ID || "com.hrm.mobile",
     // @ts-ignore
-    usesCleartextTraffic: true,
+    usesCleartextTraffic: !isProduction,
     permissions: [
       "ACCESS_COARSE_LOCATION",
       "ACCESS_FINE_LOCATION",
@@ -52,8 +55,20 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     output: "static",
     favicon: "./src/assets/images/favicon.png",
   },
+  // Mã dự án EAS, cần để lấy mã nhận thông báo đẩy của máy. Chưa đặt thì app vẫn chạy, chỉ không có thông báo đẩy.
+  extra: {
+    ...config.extra,
+    eas: { projectId: process.env.EAS_PROJECT_ID },
+  },
   plugins: [
     "expo-router",
+    [
+      "expo-local-authentication",
+      {
+        faceIDPermission: "Cho phép dùng Face ID để mở khóa THOHO HRM.",
+      },
+    ],
+    ["expo-notifications", { color: "#2352E0", defaultChannel: "default" }],
     "expo-secure-store",
     [
       "expo-location",

@@ -7,6 +7,7 @@ import { AuthHero, SHEET_OVERLAP } from "@/components/auth/AuthHero";
 import { Button } from "@/components/ui/button/Button";
 import { Checkbox } from "@/components/ui/input/Checkbox";
 import { Input } from "@/components/ui/input/Input";
+import { InputOtp } from "@/components/ui/input/InputOtp";
 import { InputPassword } from "@/components/ui/input/InputPassword";
 import {
   Modal,
@@ -16,20 +17,17 @@ import {
 } from "@/components/ui/Modal";
 import { Colors } from "@/constants/common/Colors";
 import { ROUTES } from "@/constants/common/routes";
-import { tryLocalAuth } from "@/features/more/biometric";
 import { showToastError } from "@/helper/ToastEventEmitter";
 import { useLogin } from "@/hooks";
 import { useLanguageStore } from "@/store/languageStore";
 import { keyboardAvoidingBehavior } from "@/utils/helpers";
-import { Feather, Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Linking,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -49,8 +47,10 @@ export default function LoginScreen() {
     rememberMe,
     setRememberMe,
     handleLogin,
-    biometricAvailable,
-    loginWithSavedCredentials,
+    requiresTwoFactor,
+    twoFactorCode,
+    setTwoFactorCode,
+    cancelTwoFactor,
   } = useLogin();
 
   const router = useRouter();
@@ -62,9 +62,12 @@ export default function LoginScreen() {
   const { t } = useLanguageStore();
 
   const [isHrModalOpen, setIsHrModalOpen] = useState(false);
-  const [biometricLoading, setBiometricLoading] = useState(false);
 
-  const canSubmit = !!username.trim() && !!password && !loading;
+  const canSubmit =
+    !!username.trim() &&
+    !!password &&
+    !loading &&
+    (!requiresTwoFactor || twoFactorCode.length === 6);
 
   const hrContacts = [
     {
@@ -101,24 +104,6 @@ export default function LoginScreen() {
     });
   };
 
-  const handleBiometricUnlock = async () => {
-    setBiometricLoading(true);
-    try {
-      const result = await tryLocalAuth(t("phaseM.security.prompt"));
-      if (!result.available) {
-        await loginWithSavedCredentials();
-        return;
-      }
-      if (!result.ok) {
-        showToastError(t("phaseM.security.unlockFailed"));
-        return;
-      }
-      await loginWithSavedCredentials();
-    } finally {
-      setBiometricLoading(false);
-    }
-  };
-
   const submit = () => {
     if (canSubmit) handleLogin();
   };
@@ -152,57 +137,73 @@ export default function LoginScreen() {
             },
           ]}
         >
-          <View style={{ gap: 18 }}>
-            <AuthField label={t("login.username")}>
-              <Input
-                value={username}
-                onChangeText={setUsername}
-                placeholder={t("login.usernamePlaceholder")}
-                autoCapitalize="none"
-                keyboardType="email-address"
-                style={inputStyle}
-                inputProps={{
-                  autoCorrect: false,
-                  autoComplete: "username",
-                  textContentType: "username",
-                }}
-                leftSlot={<AuthInputIcon name="mail" active={!!username} />}
-              />
-            </AuthField>
-
-            <AuthField label={t("login.password")}>
-              <InputPassword
-                value={password}
-                onChangeText={setPassword}
-                placeholder={t("login.passwordPlaceholder")}
-                style={inputStyle}
-                inputProps={{
-                  autoComplete: "password",
-                  textContentType: "password",
-                  returnKeyType: "go",
-                  onSubmitEditing: submit,
-                }}
-                leftSlot={<AuthInputIcon name="lock" active={!!password} />}
-              />
-            </AuthField>
-          </View>
-
-          <View style={styles.optionsRow}>
-            <Checkbox
-              isChecked={rememberMe}
-              onChange={setRememberMe}
-              label={t("login.rememberMe")}
-            />
-            <TouchableOpacity
-              onPress={() => router.push(ROUTES.auth.forgotPassword)}
-              activeOpacity={0.7}
-              hitSlop={8}
-            >
-              <Text style={[styles.link, { color: theme.primary }]}>
-                {t("login.forgotPassword")}
+          {requiresTwoFactor ? (
+            <View style={{ gap: 18 }}>
+              <Text style={{ fontSize: 14, color: theme.textSecondary }}>
+                {t("login.twoFactorPrompt")}
               </Text>
-            </TouchableOpacity>
-          </View>
+              <InputOtp value={twoFactorCode} onChangeText={setTwoFactorCode} />
+              <TouchableOpacity onPress={cancelTwoFactor} hitSlop={8}>
+                <Text style={[styles.link, { color: theme.primary }]}>
+                  {t("login.backToPassword")}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <>
+              <View style={{ gap: 18 }}>
+                <AuthField label={t("login.username")}>
+                  <Input
+                    value={username}
+                    onChangeText={setUsername}
+                    placeholder={t("login.usernamePlaceholder")}
+                    autoCapitalize="none"
+                    keyboardType="email-address"
+                    style={inputStyle}
+                    inputProps={{
+                      autoCorrect: false,
+                      autoComplete: "username",
+                      textContentType: "username",
+                    }}
+                    leftSlot={<AuthInputIcon name="mail" active={!!username} />}
+                  />
+                </AuthField>
+
+                <AuthField label={t("login.password")}>
+                  <InputPassword
+                    value={password}
+                    onChangeText={setPassword}
+                    placeholder={t("login.passwordPlaceholder")}
+                    style={inputStyle}
+                    inputProps={{
+                      autoComplete: "password",
+                      textContentType: "password",
+                      returnKeyType: "go",
+                      onSubmitEditing: submit,
+                    }}
+                    leftSlot={<AuthInputIcon name="lock" active={!!password} />}
+                  />
+                </AuthField>
+              </View>
+
+              <View style={styles.optionsRow}>
+                <Checkbox
+                  isChecked={rememberMe}
+                  onChange={setRememberMe}
+                  label={t("login.rememberMe")}
+                />
+                <TouchableOpacity
+                  onPress={() => router.push(ROUTES.auth.forgotPassword)}
+                  activeOpacity={0.7}
+                  hitSlop={8}
+                >
+                  <Text style={[styles.link, { color: theme.primary }]}>
+                    {t("login.forgotPassword")}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </>
+          )}
 
           <View style={styles.actionsRow}>
             <View style={{ flex: 1 }}>
@@ -210,7 +211,9 @@ export default function LoginScreen() {
                 onPress={submit}
                 isDisabled={!canSubmit}
                 isLoading={loading}
-                label={t("login.title")}
+                label={t(
+                  requiresTwoFactor ? "login.twoFactorVerify" : "login.title",
+                )}
                 icon={<Feather name="arrow-right" size={18} color="#FFFFFF" />}
                 iconPosition="right"
                 style={[
@@ -226,39 +229,6 @@ export default function LoginScreen() {
                 textStyle={styles.primaryBtnText}
               />
             </View>
-
-            {biometricAvailable ? (
-              <Pressable
-                onPress={handleBiometricUnlock}
-                disabled={biometricLoading || loading}
-                accessibilityRole="button"
-                accessibilityLabel={t("login.biometricUnlock")}
-                style={({ pressed }) => [
-                  styles.bioBtn,
-                  {
-                    borderColor: isDark ? "#1E3A8A" : "#BFDBFE",
-                    backgroundColor: pressed
-                      ? isDark
-                        ? "#172554"
-                        : "#DBEAFE"
-                      : isDark
-                        ? "#0B1220"
-                        : "#EFF6FF",
-                    opacity: biometricLoading || loading ? 0.6 : 1,
-                  },
-                ]}
-              >
-                {biometricLoading ? (
-                  <ActivityIndicator color={theme.primary} />
-                ) : (
-                  <Ionicons
-                    name="finger-print"
-                    size={26}
-                    color={theme.primary}
-                  />
-                )}
-              </Pressable>
-            ) : null}
           </View>
 
           <View style={{ flex: 1, minHeight: 32 }} />
@@ -495,14 +465,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
     color: "#FFFFFF",
-  },
-  bioBtn: {
-    width: 54,
-    height: 54,
-    borderRadius: 14,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
   },
   footer: {
     flexDirection: "row",

@@ -26,6 +26,7 @@ function isAuthRefreshUrl(url?: string): boolean {
   return (
     url.includes(endpoints.auth.refreshToken) ||
     url.includes(endpoints.auth.login) ||
+    url.includes(endpoints.auth.logout) ||
     url.includes(endpoints.auth.forgotPassword) ||
     url.includes(endpoints.auth.resetPassword)
   );
@@ -148,7 +149,9 @@ const initApi = (url?: string, headers = {}) => {
           processQueue(err, null);
 
           if (isNetworkError(err)) {
-            showToastError(t("common.serverUnavailable"));
+            if (!originalRequest?.skipErrorToast) {
+              showToastError(t("common.serverUnavailable"));
+            }
             return Promise.reject(err);
           }
 
@@ -175,7 +178,9 @@ const initApi = (url?: string, headers = {}) => {
       }
 
       if (isNetworkError(error)) {
-        showToastError(t("common.serverUnavailable"));
+        if (!originalRequest?.skipErrorToast) {
+          showToastError(t("common.serverUnavailable"));
+        }
         return Promise.reject(error);
       }
 

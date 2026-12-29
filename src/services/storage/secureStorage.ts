@@ -27,11 +27,9 @@ const secureStorage = {
   getIsPayment: async () => {
     return await SecureStore.getItemAsync("isPayment");
   },
-  saveUserLoginData: async (value: { username: string; password: string }) => {
-    await SecureStore.setItemAsync(USER_LOGIN, JSON.stringify(value));
-  },
-  getUserLoginData: async () => {
-    return await SecureStore.getItemAsync(USER_LOGIN);
+  /** Bản cũ lưu mật khẩu của người dùng ở khóa này; gọi khi mở ứng dụng để xóa hẳn. */
+  clearLegacyPassword: async () => {
+    await SecureStore.deleteItemAsync(USER_LOGIN);
   },
   getToken: async () => {
     let result = await SecureStore.getItemAsync(ACCESS_TOKEN);

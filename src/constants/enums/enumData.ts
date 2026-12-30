@@ -130,6 +130,7 @@ export const enumData = {
     FULL: { code: "FULL", labelKey: "leave.sessionFull", value: "FULL" },
     AM: { code: "AM", labelKey: "leave.sessionAm", value: "AM" },
     PM: { code: "PM", labelKey: "leave.sessionPm", value: "PM" },
+    HOURS: { code: "HOURS", labelKey: "leave.sessionHours", value: "HOURS" },
   },
 
   SALARY_STATUS: {

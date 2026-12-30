@@ -3,7 +3,8 @@ import { enumData } from "@/constants/enums/enumData";
 export type LeaveSession =
   | typeof enumData.LEAVE_SESSION.FULL.value
   | typeof enumData.LEAVE_SESSION.AM.value
-  | typeof enumData.LEAVE_SESSION.PM.value;
+  | typeof enumData.LEAVE_SESSION.PM.value
+  | typeof enumData.LEAVE_SESSION.HOURS.value;
 
 export interface RegisterDayOffDto {
   id: string;
@@ -19,6 +20,9 @@ export interface RegisterDayOffDto {
   toDate: string;
   session?: LeaveSession | string | null;
   totalDays: number;
+  fromTime?: string | null;
+  toTime?: string | null;
+  totalHours?: number | null;
   reason?: string | null;
   attachmentUrl?: string | null;
   status: string;
@@ -37,12 +41,16 @@ export interface CreateLeavePayload {
   toDate: string;
   reason?: string;
   session?: LeaveSession;
+  /** Dạng HH:mm, chỉ dùng khi session là HOURS. */
+  fromTime?: string;
+  toTime?: string;
   dayOffConfigId?: string | null;
   attachmentUrl?: string | null;
 }
 
 export interface PreviewLeaveDaysDto {
   totalDays: number;
+  totalHours: number | null;
   saturdayPolicy?: string | null;
   session?: LeaveSession | string | null;
   fromDate?: string;
@@ -59,6 +67,7 @@ export interface MobileLeaveConfigDto {
   requireAttachment: boolean;
   maxDaysPerRequest: number | null;
   minNoticeDays: number;
+  allowHourly: boolean;
 }
 
 export interface MobileLeaveBalanceDto {
@@ -67,6 +76,9 @@ export interface MobileLeaveBalanceDto {
   annualUsed: number;
   annualPending: number;
   annualRemaining: number;
+  carriedDays: number;
+  carryExpiresOn: string | null;
+  seniorityDays: number;
   sickUsed: number;
   unpaidUsed: number;
   configs: MobileLeaveConfigDto[];

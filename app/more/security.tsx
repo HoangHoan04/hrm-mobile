@@ -1,15 +1,16 @@
+import { TwoFactorCard } from "@/components/auth/TwoFactorCard";
 import { Colors } from "@/constants/common/Colors";
 import {
+  authenticateLocally,
   getBiometricEnabled,
   setBiometricEnabled,
-  tryLocalAuth,
 } from "@/features/more/biometric";
-import { showToastInfo, showToastSuccess } from "@/helper/ToastEventEmitter";
+import { showToastError, showToastSuccess } from "@/helper/ToastEventEmitter";
 import { useLanguageStore } from "@/store/languageStore";
 import { useThemeStore } from "@/store/themeStore";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
 export default function SecurityScreen() {
   const theme = Colors[useThemeStore((s) => s.theme)];
@@ -26,24 +27,28 @@ export default function SecurityScreen() {
 
   const onToggle = async (val: boolean) => {
     if (val) {
-      const result = await tryLocalAuth(t("phaseM.security.prompt"));
-      if (!result.available) {
-        showToastInfo(t("phaseM.security.stubNote"));
-      } else if (!result.ok) {
-        return;
+      const result = await authenticateLocally(
+        t("phaseM.security.prompt"),
+        t("common.cancel"),
+      );
+      if (result === "unavailable") {
+        showToastError(t("phaseM.security.unavailable"));
       }
+      if (result !== "success") return;
     }
     await setBiometricEnabled(val);
     setEnabled(val);
     showToastSuccess(
-      val
-        ? t("phaseM.security.enabled")
-        : t("phaseM.security.disabled"),
+      val ? t("phaseM.security.enabled") : t("phaseM.security.disabled"),
     );
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    <ScrollView
+      style={{ backgroundColor: theme.background }}
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+    >
       <View
         style={[
           styles.card,
@@ -72,16 +77,14 @@ export default function SecurityScreen() {
             trackColor={{ false: theme.border, true: theme.primary + "66" }}
           />
         </View>
-        <Text style={[styles.note, { color: theme.textSecondary }]}>
-          {t("phaseM.security.stubNote")}
-        </Text>
       </View>
-    </View>
+      <TwoFactorCard />
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
+  container: { padding: 16, gap: 16 },
   card: {
     borderWidth: 1,
     borderRadius: 16,
@@ -103,5 +106,4 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 14, fontWeight: "800" },
   desc: { fontSize: 12, marginTop: 2 },
-  note: { fontSize: 11, marginTop: 14, lineHeight: 16 },
 });

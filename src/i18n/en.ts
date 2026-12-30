@@ -68,6 +68,9 @@ export const en = {
     modalClose: "Close",
   },
   login: {
+    twoFactorPrompt: "Enter the 6-digit code from your authenticator app.",
+    twoFactorVerify: "Verify",
+    backToPassword: "Back to sign in",
     title: "Login",
     username: "Company email",
     password: "Password",
@@ -80,9 +83,6 @@ export const en = {
     openEmailFailed: "Could not open email client",
     socialTitle: "Social Login",
     socialUnsupported: "{{platform}} login is not supported yet.",
-    biometricUnlock: "Unlock with biometrics",
-    biometricHint: "Biometric unlock is enabled on this device",
-    usePasswordInstead: "Use password instead",
     welcome: "Welcome back",
     subtitle: "Sign in to continue your work",
     tagline: "Human resource management system",
@@ -214,7 +214,28 @@ export const en = {
     darkMode: "Dark Mode",
     language: "Language",
   },
+  notifications: {
+    title: "Notification settings",
+    desc: "Choose what you are notified about",
+    channelName: "General",
+    loadFailed: "Could not load notification settings",
+    channels: "How to receive",
+    types: "Types",
+    pushEnabled: "Push notifications on this phone",
+    emailEnabled: "Email",
+    notifyOnLeave: "Leave",
+    notifyOnOvertime: "Overtime",
+    notifyOnAttendance: "Attendance",
+    notifyOnPayslip: "Payslips",
+    notifyOnContract: "Contracts",
+    notifyOnRecruitment: "Recruitment",
+  },
   attendance: {
+    offlineSaved:
+      "You are offline. The punch is saved on this phone and will be sent when you are back online.",
+    offlinePending: "{{n}} punch(es) waiting to be sent",
+    offlineSent: "The offline punch was sent",
+    offlineRejected: "The offline punch was not accepted: {{reason}}",
     gpsDisabled:
       "GPS/Location is off. Please enable location services and try again.",
     locationPermissionRequired:
@@ -575,7 +596,7 @@ export const en = {
     managerDashboard: "Manager dashboard",
     managerDashboardDesc: "Team KPI cards",
     security: "Security",
-    securityDesc: "Biometric unlock",
+    securityDesc: "Biometrics, two-step verification",
   },
   phaseM: {
     loading: "Loading...",
@@ -655,13 +676,33 @@ export const en = {
       pendingWorkflow: "Workflow inbox",
     },
     security: {
+      biometricDesc: "Ask for Face ID or fingerprint when opening the app",
+      lockedTitle: "The app is locked",
+      unavailable:
+        "No fingerprint or face is set up. Add one in your device settings.",
+      twoFactor: "Two-step verification",
+      twoFactorDesc:
+        "Enter a 6-digit code from an authenticator app when signing in",
+      twoFactorOn: "On",
+      twoFactorOff: "Off",
+      twoFactorSetup: "Set up",
+      twoFactorStep1:
+        "1. Add the account to an authenticator app on this device, or type the key below by hand.",
+      twoFactorOpenApp: "Open authenticator app",
+      twoFactorNoApp:
+        "No authenticator app found. Install one and try again, or type the key by hand.",
+      twoFactorStep2: "2. Enter the 6-digit code shown in the app.",
+      twoFactorEnable: "Turn on two-step verification",
+      twoFactorDisable: "Turn off two-step verification",
+      twoFactorDisableHint:
+        "Enter your password and a 6-digit code to turn it off.",
+      twoFactorEnabled: "Two-step verification is on",
+      twoFactorDisabled: "Two-step verification is off",
+      failed: "Could not complete. Please try again.",
       biometric: "Biometric unlock",
-      biometricDesc: "Use Face ID / fingerprint after login",
       prompt: "Unlock THOHO HRM",
       enabled: "Biometric unlock enabled",
       disabled: "Biometric unlock disabled",
-      stubNote:
-        "Preference is stored locally. Install expo-local-authentication for full Face ID / fingerprint prompts.",
       unlockTitle: "Unlock with biometrics",
       unlockHint: "Biometric unlock is enabled for this device",
       usePassword: "Use password",

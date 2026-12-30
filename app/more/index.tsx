@@ -148,6 +148,14 @@ export default function MoreHubScreen() {
         route: "/more/security",
         color: "#334155",
       },
+      {
+        id: "notifications",
+        titleKey: "notifications.title",
+        descKey: "notifications.desc",
+        icon: "notifications",
+        route: "/more/notifications",
+        color: "#334155",
+      },
     ],
     [],
   );

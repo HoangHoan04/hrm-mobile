@@ -1,7 +1,10 @@
+import { BiometricGate } from "@/components/auth/BiometricGate";
 import { AppDrawer } from "@/components/layout/drawer";
 import { ConfirmContainer } from "@/components/ui/confirm";
 import { ToastContainer } from "@/components/ui/Toast";
 import { Colors } from "@/constants/common/Colors";
+import { useOfflinePunchSync } from "@/features/attendance/hooks/useOfflinePunchSync";
+import { usePushNotifications } from "@/features/notifications/usePushNotifications";
 import { useAuthStore } from "@/store/authStore";
 import { useLanguageStore } from "@/store/languageStore";
 import { useThemeStore } from "@/store/themeStore";
@@ -12,6 +15,17 @@ import React, { useEffect, useMemo } from "react";
 import { ActivityIndicator, Image, Text, View } from "react-native";
 
 const queryClient = new QueryClient();
+
+/** Việc chạy nền của một phiên đăng nhập. */
+function SessionTasks() {
+  useOfflinePunchSync();
+  usePushNotifications();
+
+  // Đăng xuất thì bỏ dữ liệu đã tải, người đăng nhập sau không thấy dữ liệu của người trước.
+  useEffect(() => () => queryClient.clear(), []);
+
+  return <BiometricGate />;
+}
 
 function isRouteReady(
   segments: string[],
@@ -45,7 +59,7 @@ export default function RootLayout() {
   const initTheme = useThemeStore((s) => s.initTheme);
   const appTheme = useThemeStore((s) => s.theme);
 
-  const segments = useSegments();
+  const segments = useSegments() as string[];
   const router = useRouter();
 
   const theme = Colors[appTheme];
@@ -140,6 +154,7 @@ export default function RootLayout() {
       <StatusBar style={statusBarStyle} />
       <Slot />
       {isAuthenticated ? <AppDrawer /> : null}
+      {isAuthenticated ? <SessionTasks /> : null}
       <ToastContainer />
       <ConfirmContainer />
     </QueryClientProvider>

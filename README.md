@@ -25,11 +25,22 @@ Viết bằng Expo SDK 58, React Native 0.88 và Expo Router, có tiếng Việt
 
 Nhân viên đăng nhập bằng email công ty. Tài khoản do phòng nhân sự cấp và phải có quyền dùng ứng dụng di động. Quên mật khẩu thì nhận mã OTP qua email.
 
-### Chưa có
+### Đăng nhập và bảo mật
 
-- **Mở khóa bằng sinh trắc học**: đã có nút và màn hình cài đặt nhưng chưa cài thư viện `expo-local-authentication`, nên ứng dụng chưa kiểm tra vân tay hay khuôn mặt.
-- **Xác thực hai bước**: ứng dụng chưa có bước nhập mã, tài khoản đã bật tính năng này chưa đăng nhập được trên điện thoại.
-- **Thông báo đẩy** và chấm công khi mất mạng.
+- **Xác thực hai bước**: bật, tắt ở Mở rộng → Bảo mật. Tài khoản đã bật thì nhập thêm mã 6 số khi đăng nhập.
+- **Mở khóa bằng sinh trắc học**: bật ở cùng màn hình. Ứng dụng hỏi vân tay hoặc khuôn mặt khi mở và khi quay lại sau hơn một phút. Ứng dụng không lưu mật khẩu.
+
+### Chấm công khi mất mạng
+
+Lượt vào ca, ra ca được lưu trên máy cùng giờ bấm và vị trí, rồi tự gửi khi có mạng. Máy chủ nhận gửi bù trong 24 giờ và ghi chú vào bảng công. Lượt bị từ chối (ngoài phạm vi, quá 24 giờ) sẽ hiện thông báo; nhân viên gửi khiếu nại công nếu cần.
+
+### Thông báo đẩy
+
+Báo kết quả duyệt đơn, phiếu lương, hợp đồng và tin tức; bấm vào thì mở đúng màn hình. Chọn loại muốn nhận ở Mở rộng → Cài đặt thông báo. Để dùng được cần:
+
+1. Chạy `npx eas init` rồi đặt mã dự án vào biến `EAS_PROJECT_ID`.
+2. Khai khóa FCM (Android) và APNs (iOS) bằng `npx eas credentials`.
+3. Cài bản build lên điện thoại thật. Expo Go trên Android và máy ảo không nhận được thông báo đẩy.
 
 ## Chạy trên máy
 
@@ -54,15 +65,14 @@ Lệnh `yarn start` và các lệnh `start:*` chạy với `--dev-client`. Muố
 | `EXPO_PUBLIC_API`         | Địa chỉ API, gồm cả `/api/v1`. **Bắt buộc với bản phát hành**, thiếu thì ứng dụng không chạy |
 | `EXPO_PUBLIC_APP_NAME`    | Tên ứng dụng                                                                                 |
 | `EXPO_PUBLIC_BUNDLE_ID`   | Mã ứng dụng trên Android và iOS                                                              |
+| `EAS_PROJECT_ID`          | Mã dự án EAS, cần cho thông báo đẩy                                                          |
 | `EXPO_PUBLIC_APP_VARIANT` | Môi trường: `development`, `staging`, `production`                                           |
-
-Mẫu cho staging và production trong `.env.example` đang ghi `/api`, cần sửa thành `/api/v1`.
 
 ## Đóng gói
 
 Các lệnh `distribution:*`, `ota:*` và `submit:*` dùng dịch vụ EAS của Expo. Repo chưa có `eas.json` và mã dự án EAS, nên phải chạy `npx eas init`, `npx eas build:configure` và khai báo các profile `dev`, `staging`, `production` trước.
 
-`app.config.ts` đang cho phép gọi HTTP không mã hóa để tiện phát triển (`usesCleartextTraffic`, `NSAllowsArbitraryLoads`). Nên tắt ở bản phát hành và dùng HTTPS.
+Khi `EXPO_PUBLIC_APP_VARIANT=production`, ứng dụng chỉ gọi API qua HTTPS. Các môi trường khác vẫn cho phép HTTP để tiện phát triển.
 
 ## Cấu trúc
 
@@ -80,7 +90,7 @@ src/
 └── i18n/            # vi.ts, en.ts
 ```
 
-Định dạng mã nguồn bằng `yarn format`, kiểm tra bằng `yarn format:check`.
+Định dạng mã nguồn bằng `yarn format`, kiểm tra bằng `yarn format:check`. Kiểm tra kiểu bằng `yarn typecheck`.
 
 ## Các phân hệ khác trong bộ THOHO ERP
 

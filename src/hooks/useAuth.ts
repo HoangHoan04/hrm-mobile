@@ -2,22 +2,20 @@ import { ROUTES } from "@/constants/common/routes";
 import { normalizeStringList } from "@/constants/permissions";
 import { getApiErrorMessage, isNetworkError, t } from "@/features/common";
 import {
-  getBiometricEnabled,
-  setBiometricEnabled,
-} from "@/features/more/biometric";
-import {
   MobileProfile,
   normalizeMobileProfile,
 } from "@/features/profile/types";
 import { showToastError, showToastSuccess } from "@/helper/ToastEventEmitter";
 import { rootApi } from "@/services";
 import { endpoints } from "@/services/api/endpoints";
-import secureStorage from "@/services/storage/secureStorage";
 import { useAuthStore } from "@/store/authStore";
 import tokenCache from "@/utils/token";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import * as Device from "expo-device";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
+import { Platform } from "react-native";
 
 function extractToken(data: any): string | null {
   return data?.token || data?.accessToken || data?.Token || null;
@@ -41,107 +39,77 @@ function buildAuthUser(data: any, previous?: any) {
   };
 }
 
+const REMEMBERED_USERNAME_KEY = "REMEMBERED_USERNAME";
+
 export function useLogin() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
-  const [biometricAvailable, setBiometricAvailable] = useState(false);
+  const [requiresTwoFactor, setRequiresTwoFactor] = useState(false);
+  const [twoFactorCode, setTwoFactorCode] = useState("");
 
   const login = useAuthStore((s) => s.login);
   const router = useRouter();
 
   useEffect(() => {
-    void (async () => {
-      const enabled = await getBiometricEnabled();
-      const saved = await secureStorage.getUserLoginData();
-      setBiometricAvailable(enabled && !!saved);
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved) as {
-            username?: string;
-            password?: string;
-          };
-          if (parsed.username) setUsername(parsed.username);
-        } catch {
-          //! ignore
-        }
-      }
-    })();
+    void AsyncStorage.getItem(REMEMBERED_USERNAME_KEY).then((saved) => {
+      if (!saved) return;
+      setUsername(saved);
+      setRememberMe(true);
+    });
   }, []);
 
   const mutation = useMutation({
-    mutationFn: async (creds?: { username: string; password: string }) => {
-      const loginUsername = (creds?.username ?? username).trim();
-      const loginPassword = creds?.password ?? password;
-      const { data } = await rootApi.post(endpoints.auth.login, {
-        username: loginUsername,
-        password: loginPassword,
-      });
-      return { data, loginUsername, loginPassword };
+    mutationFn: async () => {
+      const { data } = await rootApi.post(
+        endpoints.auth.login,
+        {
+          username: username.trim(),
+          password,
+          code2fa: requiresTwoFactor ? twoFactorCode : null,
+          deviceName: Device.deviceName ?? Device.modelName,
+          platform: Platform.OS === "ios" ? "IOS" : "ANDROID",
+        },
+        { skipErrorToast: true } as any,
+      );
+      return data;
     },
-    onSuccess: async ({ data, loginUsername, loginPassword }) => {
+    onSuccess: async (data) => {
+      if (data?.requiresTwoFactor) {
+        setTwoFactorCode("");
+        setRequiresTwoFactor(true);
+        return;
+      }
+
       const token = extractToken(data);
       const refreshToken = data?.refreshToken || data?.RefreshToken;
-
-      if (data && token && refreshToken) {
-        const user = buildAuthUser(data.user || data);
-        await login(token, refreshToken, user);
-
-        await secureStorage.saveUserLoginData({
-          username: loginUsername,
-          password: loginPassword,
-        });
-
-        const already = await getBiometricEnabled();
-        if (!already) {
-          await setBiometricEnabled(true);
-        }
-
-        router.replace(ROUTES.tabs.home);
-      } else {
-        showToastError("Đăng nhập không thành công");
-      }
-    },
-    onError: (error: any) => {
-      console.error("[Auth] login failed", {
-        status: error?.response?.status ?? null,
-        baseURL: rootApi.defaults.baseURL,
-        url: error?.config?.url,
-        code: error?.code,
-        message: error?.message,
-        responseData: error?.response?.data,
-      });
-
-      const status = error?.response?.status;
-      const fallbackKey =
-        status === 403 ? "login.noMobileAccess" : "login.loginFailed";
-      showToastError(getApiErrorMessage(error, fallbackKey));
-    },
-  });
-
-  const loginWithSavedCredentials = async () => {
-    const saved = await secureStorage.getUserLoginData();
-    if (!saved) {
-      showToastError(t("login.loginFailed"));
-      return;
-    }
-    try {
-      const parsed = JSON.parse(saved) as {
-        username?: string;
-        password?: string;
-      };
-      if (!parsed.username || !parsed.password) {
+      if (!token || !refreshToken) {
         showToastError(t("login.loginFailed"));
         return;
       }
-      mutation.mutate({
-        username: parsed.username,
-        password: parsed.password,
-      });
-    } catch {
-      showToastError(t("login.loginFailed"));
-    }
-  };
+
+      if (rememberMe) {
+        await AsyncStorage.setItem(REMEMBERED_USERNAME_KEY, username.trim());
+      } else {
+        await AsyncStorage.removeItem(REMEMBERED_USERNAME_KEY);
+      }
+      // Vai trò và quyền nằm ngoài đối tượng user.
+      await login(
+        token,
+        refreshToken,
+        buildAuthUser({ ...data, ...data.user }),
+      );
+      router.replace(ROUTES.tabs.home);
+    },
+    onError: (error: any) => {
+      setTwoFactorCode("");
+      const fallbackKey =
+        error?.response?.status === 403
+          ? "login.noMobileAccess"
+          : "login.loginFailed";
+      showToastError(getApiErrorMessage(error, fallbackKey));
+    },
+  });
 
   return {
     username,
@@ -151,9 +119,15 @@ export function useLogin() {
     loading: mutation.isPending,
     rememberMe,
     setRememberMe,
-    handleLogin: () => mutation.mutate(undefined),
-    biometricAvailable,
-    loginWithSavedCredentials,
+    handleLogin: () => mutation.mutate(),
+    requiresTwoFactor,
+    twoFactorCode,
+    setTwoFactorCode,
+    cancelTwoFactor: () => {
+      setRequiresTwoFactor(false);
+      setTwoFactorCode("");
+      setPassword("");
+    },
   };
 }
 
@@ -191,6 +165,7 @@ export function useForgotPassword() {
         email,
         otp,
         newPassword,
+        confirmNewPassword: newPassword,
       });
       return onSuccess;
     },

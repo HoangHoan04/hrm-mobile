@@ -7,6 +7,8 @@ import {
   setSessionExpiredHandler,
   setTokenRefreshedHandler,
 } from "@/services/api/sessionBridge";
+import { unregisterPushToken } from "@/services/push/pushToken";
+import secureStorage from "@/services/storage/secureStorage";
 import tokenCache from "@/utils/token";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
@@ -18,6 +20,8 @@ interface AuthState {
   user: any | null;
   onboardingCompleted: boolean;
   skipHeavyProfile: boolean;
+  /** Vừa nhập mật khẩu trong lần mở ứng dụng này. */
+  justSignedIn: boolean;
   initializeAuth: () => Promise<void>;
   login: (token: string, rfToken: string, user: any) => Promise<void>;
   logout: () => Promise<void>;
@@ -52,9 +56,11 @@ export const useAuthStore = create<AuthState>((set, get) => {
     user: null,
     onboardingCompleted: false,
     skipHeavyProfile: false,
+    justSignedIn: false,
 
     initializeAuth: async () => {
       try {
+        await secureStorage.clearLegacyPassword().catch(() => undefined);
         await tokenCache.loadFromStorage();
         const token = tokenCache.getAccessToken();
         const rfToken = tokenCache.getRefreshToken();
@@ -167,6 +173,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
           user,
           onboardingCompleted: onboardingVal === "true",
           skipHeavyProfile: true,
+          justSignedIn: true,
         });
         setTimeout(() => {
           if (get().isAuthenticated) set({ skipHeavyProfile: false });
@@ -179,6 +186,16 @@ export const useAuthStore = create<AuthState>((set, get) => {
     allowHeavyProfile: () => set({ skipHeavyProfile: false }),
 
     logout: async () => {
+      // Máy chủ không trả lời thì vẫn đăng xuất trên máy, phiên trên máy chủ tự hết hạn.
+      const refreshToken = tokenCache.getRefreshToken();
+      if (refreshToken) {
+        const quiet = { skipErrorToast: true, timeout: 5000 } as any;
+        await unregisterPushToken().catch(() => undefined);
+        await rootApi
+          .post(endpoints.auth.logout, { refreshToken }, quiet)
+          .catch(() => undefined);
+      }
+      set({ justSignedIn: false });
       try {
         await tokenCache.clear();
         set({

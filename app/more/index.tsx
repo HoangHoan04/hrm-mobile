@@ -37,6 +37,22 @@ export default function MoreHubScreen() {
         color: "#0D9488",
       },
       {
+        id: "my-shifts",
+        titleKey: "more.myShifts",
+        descKey: "more.myShiftsDesc",
+        icon: "calendar-number-outline",
+        route: "/more/my-shifts",
+        color: "#0EA5E9",
+      },
+      {
+        id: "expenses",
+        titleKey: "more.expenses",
+        descKey: "more.expensesDesc",
+        icon: "receipt-outline",
+        route: "/more/expenses",
+        color: "#F59E0B",
+      },
+      {
         id: "complaints",
         titleKey: "more.complaints",
         descKey: "more.complaintsDesc",

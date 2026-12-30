@@ -1,75 +1,133 @@
 import { Colors } from "@/constants/common/Colors";
+import { formatDisplayDate } from "@/features/common";
+import { useApiAction, useApiQuery } from "@/features/common/useApi";
+import { ActionButton, Field } from "@/features/more/components/FormKit";
 import {
   MoreCard,
   MoreListShell,
 } from "@/features/more/components/MoreListShell";
-import { useWorkflowInbox } from "@/features/more/hooks/useWorkflow";
+import { showToastSuccess } from "@/helper/ToastEventEmitter";
+import { endpoints } from "@/services/api/endpoints";
 import { useLanguageStore } from "@/store/languageStore";
 import { useThemeStore } from "@/store/themeStore";
-import React from "react";
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import React, { useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
 
+type Approval = {
+  id: string;
+  typeName: string;
+  title: string;
+  submittedAt: string;
+  fields: { label: string; value: string }[];
+};
+
+/** Mọi đơn đang chờ mình duyệt: nghỉ phép, tăng ca, đổi ca, thanh toán... */
 export default function WorkflowInboxScreen() {
   const theme = Colors[useThemeStore((s) => s.theme)];
   const { t } = useLanguageStore();
-  const { items, loading, refreshing, refetch, advance, reject, acting } =
-    useWorkflowInbox();
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const list = useApiQuery<{ items: Approval[] }>(
+    endpoints.workflow.approvals,
+    { pageIndex: 1, pageSize: 100 },
+  );
+  const decide = useApiAction<{
+    id: string;
+    approve: boolean;
+    note?: string;
+  }>(endpoints.workflow.decide, [endpoints.workflow.approvals]);
+  const items = list.data?.items ?? [];
+
+  const send = (id: string, approve: boolean) =>
+    decide.mutate(
+      { id, approve, note: approve ? undefined : note.trim() },
+      {
+        onSuccess: () => {
+          setRejectingId(null);
+          showToastSuccess(
+            t(
+              approve
+                ? "phaseM.workflow.approveSuccess"
+                : "phaseM.workflow.rejectSuccess",
+            ),
+          );
+        },
+      },
+    );
 
   return (
     <MoreListShell
-      loading={loading && items.length === 0}
-      refreshing={refreshing}
-      onRefresh={() => void refetch()}
-      empty={!loading && items.length === 0}
+      loading={list.isLoading}
+      refreshing={list.isRefetching}
+      onRefresh={() => void list.refetch()}
+      error={list.error}
+      empty={items.length === 0}
       emptyText={t("phaseM.workflow.empty")}
     >
-      {items.map((item, idx) => {
-        const id = item.id || item.requestId;
+      {items.map((item) => {
+        const acting = decide.isPending && decide.variables?.id === item.id;
+        const rejecting = rejectingId === item.id;
         return (
-          <MoreCard key={id || String(idx)}>
-            <Text style={{ color: theme.textMain, fontWeight: "800" }}>
-              {item.title || item.requestType || "—"}
+          <MoreCard key={item.id}>
+            <Text style={[styles.meta, { color: theme.textSecondary }]}>
+              {item.typeName}, {formatDisplayDate(item.submittedAt)}
             </Text>
-            <Text style={{ color: theme.textSecondary, marginTop: 4 }}>
-              {item.requesterName || "—"} · {item.status || "—"}
+            <Text style={[styles.title, { color: theme.textMain }]}>
+              {item.title}
             </Text>
-            {!!item.createdAt && (
-              <Text style={{ color: theme.textSecondary, marginTop: 2 }}>
-                {item.createdAt}
+            {item.fields.map((x) => (
+              <Text
+                key={x.label}
+                style={[styles.meta, { color: theme.textMain }]}
+              >
+                <Text style={{ color: theme.textSecondary }}>{x.label}: </Text>
+                {x.value}
               </Text>
-            )}
-            {!!id && (
-              <View style={styles.actions}>
-                <TouchableOpacity
-                  style={[styles.btn, { borderColor: "#EF4444" }]}
-                  disabled={acting}
-                  onPress={() => void reject({ id })}
-                >
-                  <Text style={{ color: "#EF4444", fontWeight: "700" }}>
-                    {t("phaseM.workflow.reject")}
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.btn, { backgroundColor: "#16A34A" }]}
-                  disabled={acting}
-                  onPress={() => void advance({ id })}
-                >
-                  {acting ? (
-                    <ActivityIndicator color="#fff" size="small" />
-                  ) : (
-                    <Text style={{ color: "#fff", fontWeight: "700" }}>
-                      {t("phaseM.workflow.approve")}
-                    </Text>
-                  )}
-                </TouchableOpacity>
+            ))}
+            {rejecting ? (
+              <View style={styles.note}>
+                <Field
+                  label={t("phaseM.workflow.reason")}
+                  value={note}
+                  onChangeText={setNote}
+                  multiline
+                  autoFocus
+                />
               </View>
-            )}
+            ) : null}
+            <View style={styles.actions}>
+              <ActionButton
+                grow
+                tone="danger"
+                label={t("phaseM.workflow.reject")}
+                loading={acting && rejecting}
+                disabled={decide.isPending || (rejecting && !note.trim())}
+                onPress={() => {
+                  if (rejecting) {
+                    send(item.id, false);
+                  } else {
+                    setNote("");
+                    setRejectingId(item.id);
+                  }
+                }}
+              />
+              {rejecting ? (
+                <ActionButton
+                  grow
+                  tone="plain"
+                  label={t("common.close")}
+                  onPress={() => setRejectingId(null)}
+                />
+              ) : (
+                <ActionButton
+                  grow
+                  label={t("phaseM.workflow.approve")}
+                  loading={acting}
+                  disabled={decide.isPending}
+                  onPress={() => send(item.id, true)}
+                />
+              )}
+            </View>
           </MoreCard>
         );
       })}
@@ -78,13 +136,8 @@ export default function WorkflowInboxScreen() {
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: "row", gap: 8, marginTop: 12 },
-  btn: {
-    flex: 1,
-    height: 40,
-    borderRadius: 10,
-    borderWidth: 1.2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  title: { fontSize: 15, fontWeight: "700", marginTop: 4 },
+  meta: { fontSize: 13, marginTop: 3, lineHeight: 19 },
+  note: { marginTop: 10 },
+  actions: { flexDirection: "row", gap: 10, marginTop: 12 },
 });

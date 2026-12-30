@@ -7,6 +7,7 @@ import {
   usePendingPunches,
   type PunchAction,
 } from "@/features/attendance/offlinePunches";
+import { getPunchDevice } from "@/features/attendance/punchDevice";
 import { MobileMonthDto, MobileTodayDto } from "@/features/attendance/types";
 import { getApiErrorMessage, isNetworkError, t } from "@/features/common";
 import {
@@ -34,10 +35,7 @@ export async function ensureLocationPermission(): Promise<boolean> {
   return status === Location.PermissionStatus.GRANTED;
 }
 
-async function getPunchCoordinates(): Promise<{
-  latitude: number;
-  longitude: number;
-}> {
+async function getPunchCoordinates() {
   const services = await Location.hasServicesEnabledAsync();
   if (!services) {
     throw new Error(t("attendance.gpsDisabled"));
@@ -55,6 +53,9 @@ async function getPunchCoordinates(): Promise<{
   return {
     latitude: position.coords.latitude,
     longitude: position.coords.longitude,
+    accuracyMeters: position.coords.accuracy,
+    isMocked: position.mocked ?? false,
+    ...(await getPunchDevice()),
   };
 }
 

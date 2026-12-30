@@ -38,7 +38,6 @@ export interface SalaryDto {
   netSalary: number;
   insuranceSalary?: number | null;
   currency?: string;
-  payslipFileUrl?: string | null;
   approvedDate?: string | null;
   approvedBy?: string | null;
   paidDate?: string | null;
@@ -58,9 +57,34 @@ export interface SalaryPeriodView {
   status: MobileSalaryStatus;
   netSalary: number;
   grossSalary: number;
-  incomeItems: { label: string; amount: number }[];
-  deductionItems: { label: string; amount: number }[];
-  payslipPdfUrl?: string;
+  incomeItems: SalaryLineView[];
+  deductionItems: SalaryLineView[];
+}
+
+export interface SalaryLineView {
+  id?: string;
+  label: string;
+  amount: number;
+}
+
+export type SalaryInquiryStatus = "OPEN" | "ANSWERED" | "RESOLVED";
+
+export interface SalaryInquiryDto {
+  id: string;
+  salaryId: string;
+  periodCode: string;
+  lineItemId?: string | null;
+  itemName?: string | null;
+  itemAmount?: number | null;
+  status: SalaryInquiryStatus;
+  lastMessageAt: string;
+  messages: {
+    id: string;
+    senderName: string;
+    fromEmployee: boolean;
+    content: string;
+    createdAt: string;
+  }[];
 }
 
 const ITEM_CODE_I18N: Record<string, string> = {
@@ -68,7 +92,6 @@ const ITEM_CODE_I18N: Record<string, string> = {
   LUNCH: "salary.itemLunch",
   TRANSPORT: "salary.itemTransport",
   KPI: "salary.itemKpi",
-  OVERTIME: "salary.itemOvertime",
   BONUS: "salary.itemBonus",
   OTHER_INCOME: "salary.itemOtherIncome",
   BHXH: "salary.itemBhxh",
@@ -101,6 +124,7 @@ function formatPayDate(iso?: string | null): string {
   return `${dd}/${mm}/${yyyy}`;
 }
 
+// Tiền tăng ca và làm đêm có nhiều dòng theo loại ngày, nên giữ tên do máy chủ trả về
 function mapLineLabel(item: SalaryLineItemDto): string {
   const code = (item.itemCode || "").toUpperCase();
   return ITEM_CODE_I18N[code] || item.itemName || code;
@@ -113,7 +137,11 @@ export function mapSalaryDtoToPeriod(dto: SalaryDto): SalaryPeriodView {
       : dto.lineItems?.filter(
           (x) => x.itemType === enumData.SALARY_ITEM_TYPE.INCOME.value,
         ) || []
-  ).map((x) => ({ label: mapLineLabel(x), amount: Number(x.amount) || 0 }));
+  ).map((x) => ({
+    id: x.id,
+    label: mapLineLabel(x),
+    amount: Number(x.amount) || 0,
+  }));
   const deduction = (
     dto.deductionItems?.length
       ? dto.deductionItems
@@ -121,6 +149,7 @@ export function mapSalaryDtoToPeriod(dto: SalaryDto): SalaryPeriodView {
           (x) => x.itemType === enumData.SALARY_ITEM_TYPE.DEDUCTION.value,
         ) || []
   ).map((x) => ({
+    id: x.id,
     label: mapLineLabel(x),
     amount: -Math.abs(Number(x.amount) || 0),
   }));
@@ -135,6 +164,5 @@ export function mapSalaryDtoToPeriod(dto: SalaryDto): SalaryPeriodView {
     grossSalary: Number(dto.grossSalary) || 0,
     incomeItems: income,
     deductionItems: deduction,
-    payslipPdfUrl: dto.payslipFileUrl || undefined,
   };
 }

@@ -5,6 +5,7 @@ import {
   SalaryDto,
   SalaryPeriodView,
 } from "@/features/salary/types";
+import { getApiBaseUrl } from "@/services/api/apiConfig";
 import { endpoints } from "@/services/api/endpoints";
 import { rootApi } from "@/services/api/rootApi";
 import { useCallback, useState } from "react";
@@ -33,19 +34,15 @@ export function useSalaryDetail() {
     }
   }, []);
 
-  const fetchPayslipHtml = useCallback(async (id: string) => {
-    const { data } = await rootApi.post(
-      endpoints.salary.payslipHtml,
+  /** Địa chỉ tải PDF chỉ sống vài phút nên xin mới mỗi lần mở. */
+  const fetchPayslipUrl = useCallback(async (id: string) => {
+    const { data } = await rootApi.post<{ path: string }>(
+      endpoints.salary.payslipLink,
       { id },
       { skipErrorToast: true } as any,
     );
-    if (typeof data === "string") return { html: data, url: null as string | null };
-    if (data?.url) return { html: null as string | null, url: String(data.url) };
-    if (data?.html) return { html: String(data.html), url: null as string | null };
-    if (data?.payslipHtml)
-      return { html: String(data.payslipHtml), url: null as string | null };
-    return { html: null as string | null, url: null as string | null };
+    return `${getApiBaseUrl()}${data.path}`;
   }, []);
 
-  return { detail, loading, fetchDetail, fetchPayslipHtml };
+  return { detail, loading, fetchDetail, fetchPayslipUrl };
 }

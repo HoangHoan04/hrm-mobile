@@ -46,7 +46,13 @@ export const endpoints = {
   salary: {
     myList: "/mobile/salary/my-list",
     detail: "/mobile/salary/detail",
-    payslipHtml: "/mobile/salary/payslip-html",
+    payslipLink: "/mobile/salary/payslip-link",
+  },
+  salaryInquiry: {
+    myList: "/mobile/salary-inquiry/my-list",
+    create: "/mobile/salary-inquiry/create",
+    reply: "/mobile/salary-inquiry/reply",
+    resolve: "/mobile/salary-inquiry/resolve",
   },
   profile: {
     contracts: "/mobile/profile/contracts",

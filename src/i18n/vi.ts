@@ -586,7 +586,20 @@ export const vi = {
     mockInProgress: "Đang tiến hành",
     mockHigh: "Cao",
   },
+  tasks: {
+    empty: "Bạn không có việc nào cần làm",
+    due: "Hạn {{d}}",
+    overdue: "Quá hạn",
+    ONBOARDING: "Nhận việc",
+    OFFBOARDING: "Nghỉ việc",
+    showDone: "Xem cả việc đã xong",
+    hideDone: "Ẩn việc đã xong",
+    markDone: "Đánh dấu đã xong",
+    markOpen: "Mở lại việc",
+  },
   more: {
+    myTasks: "Việc của tôi",
+    myTasksDesc: "Việc nhận việc, nghỉ việc và thủ tục",
     title: "Thêm",
     subtitle: "Module Phase M: công việc, team và tự phục vụ",
     complaints: "Khiếu nại chấm công",
@@ -621,6 +634,7 @@ export const vi = {
     securityDesc: "Sinh trắc học, xác thực hai bước",
   },
   phaseM: {
+    actionFailed: "Không thực hiện được. Vui lòng thử lại.",
     loading: "Đang tải...",
     loadFailed: "Không tải được dữ liệu. Kéo để thử lại.",
     empty: "Chưa có dữ liệu",

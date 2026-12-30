@@ -48,6 +48,10 @@ export const endpoints = {
     detail: "/mobile/salary/detail",
     payslipLink: "/mobile/salary/payslip-link",
   },
+  process: {
+    myTasks: "/employee-process/my-tasks",
+    completeTask: "/employee-process/complete-task",
+  },
   salaryInquiry: {
     myList: "/mobile/salary-inquiry/my-list",
     create: "/mobile/salary-inquiry/create",

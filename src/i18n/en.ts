@@ -585,7 +585,20 @@ export const en = {
     mockInProgress: "In Progress",
     mockHigh: "High",
   },
+  tasks: {
+    empty: "You have no tasks to do",
+    due: "Due {{d}}",
+    overdue: "Overdue",
+    ONBOARDING: "Onboarding",
+    OFFBOARDING: "Offboarding",
+    showDone: "Show completed tasks",
+    hideDone: "Hide completed tasks",
+    markDone: "Mark as done",
+    markOpen: "Reopen task",
+  },
   more: {
+    myTasks: "My tasks",
+    myTasksDesc: "Onboarding, offboarding and paperwork",
     title: "More",
     subtitle: "Phase M modules for work, team, and self-service",
     complaints: "Attendance complaints",
@@ -620,6 +633,7 @@ export const en = {
     securityDesc: "Biometrics, two-step verification",
   },
   phaseM: {
+    actionFailed: "That did not work. Please try again.",
     loading: "Loading...",
     loadFailed: "Could not load data. Pull to refresh.",
     empty: "No data yet",

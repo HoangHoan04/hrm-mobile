@@ -46,7 +46,35 @@ export const endpoints = {
   salary: {
     myList: "/mobile/salary/my-list",
     detail: "/mobile/salary/detail",
-    payslipHtml: "/mobile/salary/payslip-html",
+    payslipLink: "/mobile/salary/payslip-link",
+  },
+  process: {
+    myTasks: "/employee-process/my-tasks",
+    completeTask: "/employee-process/complete-task",
+  },
+  shift: {
+    mySchedule: "/shift-plan/my-schedule",
+    shifts: "/shift-plan/shifts",
+    register: "/shift-plan/register",
+    myRegistrations: "/shift-plan/my-registrations",
+    cancelRegistration: "/shift-plan/cancel-registration",
+    swaps: "/shift-swap/mine",
+    peers: "/shift-swap/peers",
+    createSwap: "/shift-swap/create",
+    respondSwap: "/shift-swap/respond",
+    cancelSwap: "/shift-swap/cancel",
+  },
+  expense: {
+    mine: "/expense/mine",
+    detail: "/expense/detail",
+    save: "/expense/save",
+    cancel: "/expense/cancel",
+  },
+  salaryInquiry: {
+    myList: "/mobile/salary-inquiry/my-list",
+    create: "/mobile/salary-inquiry/create",
+    reply: "/mobile/salary-inquiry/reply",
+    resolve: "/mobile/salary-inquiry/resolve",
   },
   profile: {
     contracts: "/mobile/profile/contracts",
@@ -55,9 +83,8 @@ export const endpoints = {
     orgChart: "/mobile/profile/org-chart",
   },
   workflow: {
-    inbox: "/mobile/workflow/inbox",
-    advance: "/mobile/workflow/advance",
-    reject: "/mobile/workflow/reject",
+    approvals: "/mobile/workflow/approvals",
+    decide: "/mobile/workflow/decide",
   },
   performance: {
     myGoals: "/mobile/performance/my-goals",

@@ -29,6 +29,7 @@ function mapConfig(c: any): MobileLeaveConfigDto {
         ? null
         : Number(c.maxDaysPerRequest),
     minNoticeDays: Number(c?.minNoticeDays) || 0,
+    allowHourly: !!c?.allowHourly,
   };
 }
 
@@ -40,7 +41,22 @@ function normalizeSession(value?: string | number | null): LeaveSession {
   if (raw === enumData.LEAVE_SESSION.PM.value || raw === "3") {
     return enumData.LEAVE_SESSION.PM.value as LeaveSession;
   }
+  if (raw === enumData.LEAVE_SESSION.HOURS.value || raw === "4") {
+    return enumData.LEAVE_SESSION.HOURS.value as LeaveSession;
+  }
   return enumData.LEAVE_SESSION.FULL.value as LeaveSession;
+}
+
+/** Nghỉ nửa ngày và nghỉ theo giờ chỉ nằm trong một ngày. */
+export function isSingleDaySession(session: LeaveSession): boolean {
+  return session !== enumData.LEAVE_SESSION.FULL.value;
+}
+
+/** Nhận 8:30 hoặc 08:30, trả 08:30:00; sai định dạng thì trả null. */
+export function parseLeaveTime(value?: string | null): string | null {
+  const match = /^(\d{1,2}):(\d{2})$/.exec((value ?? "").trim());
+  if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return null;
+  return `${match[1].padStart(2, "0")}:${match[2]}:00`;
 }
 
 function mapLeaveDto(raw: any): RegisterDayOffDto {
@@ -59,6 +75,9 @@ function mapLeaveDto(raw: any): RegisterDayOffDto {
     toDate: String(raw?.toDate ?? ""),
     session: normalizeSession(raw?.session),
     totalDays: Number(raw?.totalDays) || 0,
+    fromTime: raw?.fromTime ?? null,
+    toTime: raw?.toTime ?? null,
+    totalHours: raw?.totalHours == null ? null : Number(raw.totalHours),
     reason: raw?.reason ?? null,
     attachmentUrl: raw?.attachmentUrl ?? null,
     status: String(
@@ -136,6 +155,9 @@ export function useLeave() {
         annualUsed: Number(data?.annualUsed) || 0,
         annualPending: Number(data?.annualPending) || 0,
         annualRemaining: Number(data?.annualRemaining) || 0,
+        carriedDays: Number(data?.carriedDays) || 0,
+        carryExpiresOn: data?.carryExpiresOn ?? null,
+        seniorityDays: Number(data?.seniorityDays) || 0,
         sickUsed: Number(data?.sickUsed) || 0,
         unpaidUsed: Number(data?.unpaidUsed) || 0,
         configs: Array.isArray(data?.configs)
@@ -175,12 +197,14 @@ export function useLeave() {
       }
 
       const session = normalizeSession(payload.session);
-      if (
-        (session === enumData.LEAVE_SESSION.AM.value ||
-          session === enumData.LEAVE_SESSION.PM.value) &&
-        fromDate !== toDate
-      ) {
+      if (isSingleDaySession(session) && fromDate !== toDate) {
         throw new Error(t("leave.sessionSingleDay"));
+      }
+      const hourly = session === enumData.LEAVE_SESSION.HOURS.value;
+      const fromTime = hourly ? parseLeaveTime(payload.fromTime) : null;
+      const toTime = hourly ? parseLeaveTime(payload.toTime) : null;
+      if (hourly && (!fromTime || !toTime)) {
+        throw new Error(t("leave.invalidTime"));
       }
 
       if (!payload.dayOffConfigId) {
@@ -191,6 +215,8 @@ export function useLeave() {
         fromDate,
         toDate,
         session,
+        fromTime,
+        toTime,
         reason: payload.reason?.trim() || null,
         dayOffConfigId: payload.dayOffConfigId,
         attachmentUrl: payload.attachmentUrl?.trim() || null,
@@ -277,6 +303,8 @@ export function useLeave() {
       fromDateInput: string,
       toDateInput: string,
       session: LeaveSession = enumData.LEAVE_SESSION.FULL.value as LeaveSession,
+      fromTimeInput?: string,
+      toTimeInput?: string,
     ): Promise<PreviewLeaveDaysDto | null> => {
       const fromDate = parseInputDateToIso(fromDateInput);
       const toDate = parseInputDateToIso(toDateInput);
@@ -285,11 +313,11 @@ export function useLeave() {
       }
 
       const normalized = normalizeSession(session);
-      const effectiveTo =
-        normalized === enumData.LEAVE_SESSION.AM.value ||
-        normalized === enumData.LEAVE_SESSION.PM.value
-          ? fromDate
-          : toDate;
+      const effectiveTo = isSingleDaySession(normalized) ? fromDate : toDate;
+      const hourly = normalized === enumData.LEAVE_SESSION.HOURS.value;
+      const fromTime = hourly ? parseLeaveTime(fromTimeInput) : null;
+      const toTime = hourly ? parseLeaveTime(toTimeInput) : null;
+      if (hourly && (!fromTime || !toTime || toTime === fromTime)) return null;
 
       try {
         const { data } = await rootApi.post(
@@ -298,11 +326,14 @@ export function useLeave() {
             fromDate,
             toDate: effectiveTo,
             session: normalized,
+            fromTime,
+            toTime,
           },
           { skipErrorToast: true } as any,
         );
         return {
           totalDays: Number(data?.totalDays) || 0,
+          totalHours: data?.totalHours == null ? null : Number(data.totalHours),
           saturdayPolicy:
             data?.saturdayPolicy != null ? String(data.saturdayPolicy) : null,
           session: normalizeSession(data?.session),

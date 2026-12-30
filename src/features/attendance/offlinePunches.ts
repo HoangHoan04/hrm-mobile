@@ -20,6 +20,10 @@ export interface PendingPunch {
   longitude: number;
   /** Giờ bấm chấm công (UTC). Máy chủ nhận gửi bù trong 24 giờ và không ghi trùng. */
   punchedAt: string;
+  deviceId?: string;
+  deviceName?: string | null;
+  isMocked?: boolean;
+  accuracyMeters?: number | null;
 }
 
 const QUEUE_KEY = "OFFLINE_PUNCHES";
@@ -79,14 +83,10 @@ async function send(userId: string): Promise<boolean> {
       .items.find((x) => x.userId === userId);
     if (!punch) return changed;
 
-    const { action, latitude, longitude, punchedAt } = punch;
+    const { userId: _, action, ...body } = punch;
     let rejection: string | null = null;
     try {
-      await rootApi.post(
-        endpoints.timekeeping[action],
-        { latitude, longitude, punchedAt },
-        quiet,
-      );
+      await rootApi.post(endpoints.timekeeping[action], body, quiet);
     } catch (error: any) {
       const status = error?.response?.status;
       const isRejected =

@@ -12,6 +12,10 @@ import {
 import { enumData } from "@/constants/enums/enumData";
 
 import { formatDisplayDate } from "@/features/common";
+import {
+  isSingleDaySession,
+  parseLeaveTime,
+} from "@/features/leave-request/hooks/useLeave";
 import { showToastError } from "@/helper/ToastEventEmitter";
 import {
   LeaveSession,
@@ -46,6 +50,7 @@ const SESSION_OPTIONS: LeaveSession[] = [
   enumData.LEAVE_SESSION.FULL.value as LeaveSession,
   enumData.LEAVE_SESSION.AM.value as LeaveSession,
   enumData.LEAVE_SESSION.PM.value as LeaveSession,
+  enumData.LEAVE_SESSION.HOURS.value as LeaveSession,
 ];
 
 interface LeaveRequest {
@@ -59,6 +64,8 @@ interface LeaveRequest {
   startDate: string;
   endDate: string;
   days: number;
+  hours: number | null;
+  timeRange: string;
   session: LeaveSession;
   reason: string;
   attachmentUrl: string;
@@ -104,7 +111,7 @@ function resolveConfigUi(config?: MobileLeaveConfigDto | null) {
 
 function formatDays(value: number): string {
   if (!Number.isFinite(value)) return "0";
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+  return String(Math.round(value * 100) / 100);
 }
 
 function normalizeSession(value?: string | null): LeaveSession {
@@ -114,6 +121,9 @@ function normalizeSession(value?: string | null): LeaveSession {
   }
   if (raw === enumData.LEAVE_SESSION.PM.value) {
     return enumData.LEAVE_SESSION.PM.value as LeaveSession;
+  }
+  if (raw === enumData.LEAVE_SESSION.HOURS.value) {
+    return enumData.LEAVE_SESSION.HOURS.value as LeaveSession;
   }
   return enumData.LEAVE_SESSION.FULL.value as LeaveSession;
 }
@@ -145,6 +155,11 @@ function mapLeaveDto(
     startDate: formatDisplayDate(dto.fromDate),
     endDate: formatDisplayDate(dto.toDate),
     days: Number(dto.totalDays) || 0,
+    hours: dto.totalHours ?? null,
+    timeRange:
+      dto.fromTime && dto.toTime
+        ? `${dto.fromTime.slice(0, 5)} - ${dto.toTime.slice(0, 5)}`
+        : "",
     session: normalizeSession(dto.session),
     reason: dto.reason || "",
     attachmentUrl: dto.attachmentUrl || "",
@@ -168,6 +183,8 @@ function toFormOptions(
 function sessionLabelKey(session: LeaveSession): string {
   if (session === enumData.LEAVE_SESSION.AM.value) return "leave.sessionAm";
   if (session === enumData.LEAVE_SESSION.PM.value) return "leave.sessionPm";
+  if (session === enumData.LEAVE_SESSION.HOURS.value)
+    return "leave.sessionHours";
   return "leave.sessionFull";
 }
 
@@ -213,11 +230,16 @@ export default function LeaveScreen() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [formConfigId, setFormConfigId] = useState<string | null>(null);
   const [formSession, setFormSession] = useState<LeaveSession>("FULL");
+  const [formFromTime, setFormFromTime] = useState("");
+  const [formToTime, setFormToTime] = useState("");
   const [formStartDate, setFormStartDate] = useState("");
   const [formEndDate, setFormEndDate] = useState("");
   const [formReason, setFormReason] = useState("");
   const [formAttachmentUrl, setFormAttachmentUrl] = useState("");
   const [previewTotalDays, setPreviewTotalDays] = useState<number | null>(null);
+  const [previewTotalHours, setPreviewTotalHours] = useState<number | null>(
+    null,
+  );
   const [previewLoading, setPreviewLoading] = useState(false);
   const [approverNote, setApproverNote] = useState("");
 
@@ -231,7 +253,14 @@ export default function LeaveScreen() {
   }, [formConfigId, formOptions]);
 
   const requireAttachment = !!selectedConfig?.requireAttachment;
-  const deductBalance = !!selectedConfig?.deductBalance;
+  const sessionOptions = SESSION_OPTIONS.filter(
+    (s) => s !== "HOURS" || !!selectedConfig?.allowHourly,
+  );
+
+  useEffect(() => {
+    if (formSession === "HOURS" && selectedConfig && !selectedConfig.allowHourly)
+      setFormSession("FULL");
+  }, [formSession, selectedConfig]);
 
   useFocusEffect(
     useCallback(() => {
@@ -247,7 +276,7 @@ export default function LeaveScreen() {
   }, [isCreateOpen, formOptions]);
 
   useEffect(() => {
-    if (formSession === "AM" || formSession === "PM") {
+    if (isSingleDaySession(formSession)) {
       if (formStartDate && formEndDate !== formStartDate) {
         setFormEndDate(formStartDate);
       }
@@ -257,6 +286,7 @@ export default function LeaveScreen() {
   useEffect(() => {
     if (!isCreateOpen || !formStartDate || !formEndDate) {
       setPreviewTotalDays(null);
+      setPreviewTotalHours(null);
       return;
     }
     if (formEndDate < formStartDate) {
@@ -266,10 +296,17 @@ export default function LeaveScreen() {
 
     let cancelled = false;
     setPreviewLoading(true);
-    previewDays(formStartDate, formEndDate, formSession)
+    previewDays(
+      formStartDate,
+      formEndDate,
+      formSession,
+      formFromTime,
+      formToTime,
+    )
       .then((result) => {
         if (!cancelled) {
           setPreviewTotalDays(result ? result.totalDays : null);
+          setPreviewTotalHours(result ? result.totalHours : null);
         }
       })
       .finally(() => {
@@ -279,7 +316,15 @@ export default function LeaveScreen() {
     return () => {
       cancelled = true;
     };
-  }, [isCreateOpen, formStartDate, formEndDate, formSession, previewDays]);
+  }, [
+    isCreateOpen,
+    formStartDate,
+    formEndDate,
+    formSession,
+    formFromTime,
+    formToTime,
+    previewDays,
+  ]);
 
   const onRefresh = React.useCallback(() => {
     setRefreshing(true);
@@ -311,6 +356,8 @@ export default function LeaveScreen() {
     setFormAttachmentUrl("");
     setFormConfigId(null);
     setFormSession("FULL");
+    setFormFromTime("");
+    setFormToTime("");
     setPreviewTotalDays(null);
   };
 
@@ -423,11 +470,15 @@ export default function LeaveScreen() {
       showToastError(t("leave.validationDateOrder"));
       return;
     }
-    if (
-      (formSession === "AM" || formSession === "PM") &&
-      formStartDate !== formEndDate
-    ) {
+    if (isSingleDaySession(formSession) && formStartDate !== formEndDate) {
       showToastError(t("leave.sessionSingleDay"));
+      return;
+    }
+    if (
+      formSession === "HOURS" &&
+      (!parseLeaveTime(formFromTime) || !parseLeaveTime(formToTime))
+    ) {
+      showToastError(t("leave.invalidTime"));
       return;
     }
     if (requireAttachment && !formAttachmentUrl.trim()) {
@@ -435,33 +486,14 @@ export default function LeaveScreen() {
       return;
     }
 
-    const requestDays =
-      previewTotalDays != null
-        ? previewTotalDays
-        : ((await previewDays(formStartDate, formEndDate, formSession))
-            ?.totalDays ?? 0);
-
-    if (deductBalance && requestDays > 0) {
-      const remaining = Number(balance?.annualRemaining) || 0;
-      if (requestDays > remaining) {
-        showToastError(
-          t("leave.insufficientBalance", {
-            remaining: formatDays(remaining),
-            request: formatDays(requestDays),
-          }),
-        );
-        return;
-      }
-    }
-
     try {
       await createLeave({
         fromDate: formStartDate,
         toDate:
-          formSession === "AM" || formSession === "PM"
-            ? formStartDate
-            : formEndDate,
+          isSingleDaySession(formSession) ? formStartDate : formEndDate,
         session: formSession,
+        fromTime: formFromTime,
+        toTime: formToTime,
         reason: formReason.trim(),
         dayOffConfigId: formConfigId,
         attachmentUrl: formAttachmentUrl.trim() || null,
@@ -576,7 +608,7 @@ export default function LeaveScreen() {
 
   const setSession = (session: LeaveSession) => {
     setFormSession(session);
-    if ((session === "AM" || session === "PM") && formStartDate) {
+    if (isSingleDaySession(session) && formStartDate) {
       setFormEndDate(formStartDate);
     }
   };
@@ -660,6 +692,30 @@ export default function LeaveScreen() {
           <Text style={[styles.balancePending, { color: theme.warning }]}>
             {t("leave.annualPending", { n: formatDays(balanceUi.pending) })}
           </Text>
+
+          {(balance?.carriedDays ?? 0) > 0 && (
+            <Text
+              style={[styles.balanceSubText, { color: theme.textSecondary }]}
+            >
+              {balance?.carryExpiresOn
+                ? t("leave.carriedUntil", {
+                    n: formatDays(balance.carriedDays),
+                    date: formatDisplayDate(balance.carryExpiresOn),
+                  })
+                : t("leave.carried", {
+                    n: formatDays(balance?.carriedDays ?? 0),
+                  })}
+            </Text>
+          )}
+          {(balance?.seniorityDays ?? 0) > 0 && (
+            <Text
+              style={[styles.balanceSubText, { color: theme.textSecondary }]}
+            >
+              {t("leave.seniority", {
+                n: formatDays(balance?.seniorityDays ?? 0),
+              })}
+            </Text>
+          )}
 
           <Text style={[styles.balanceSubText, { color: theme.textSecondary }]}>
             {t("leave.sickUnpaidSummary", {
@@ -839,9 +895,11 @@ export default function LeaveScreen() {
                   >
                     {item.startDate}{" "}
                     {item.startDate !== item.endDate && `→ ${item.endDate}`} ·{" "}
-                    {t(sessionLabelKey(item.session))} ·{" "}
+                    {item.timeRange || t(sessionLabelKey(item.session))} ·{" "}
                     <Text style={{ fontWeight: "700", color: theme.primary }}>
-                      {t("leave.daysCount", { n: item.days })}
+                      {item.hours
+                        ? t("leave.hoursCount", { n: formatDays(item.hours) })
+                        : t("leave.daysCount", { n: item.days })}
                     </Text>
                   </Text>
 
@@ -1025,6 +1083,9 @@ export default function LeaveScreen() {
                       style={[styles.detailValue, { color: theme.textMain }]}
                     >
                       {t(sessionLabelKey(selectedLeave.session))}
+                      {selectedLeave.timeRange
+                        ? ` (${selectedLeave.timeRange})`
+                        : ""}
                     </Text>
                   </View>
 
@@ -1041,7 +1102,12 @@ export default function LeaveScreen() {
                       style={[styles.detailValue, { color: theme.textMain }]}
                     >
                       {selectedLeave.startDate} → {selectedLeave.endDate} (
-                      {t("leave.daysCount", { n: selectedLeave.days })})
+                      {selectedLeave.hours
+                        ? t("leave.hoursCount", {
+                            n: formatDays(selectedLeave.hours),
+                          })
+                        : t("leave.daysCount", { n: selectedLeave.days })}
+                      )
                     </Text>
                   </View>
 
@@ -1337,7 +1403,7 @@ export default function LeaveScreen() {
                   {t("leave.session")}
                 </Text>
                 <View style={styles.pickerRow}>
-                  {SESSION_OPTIONS.map((session) => {
+                  {sessionOptions.map((session) => {
                     const active = formSession === session;
                     return (
                       <TouchableOpacity
@@ -1381,8 +1447,7 @@ export default function LeaveScreen() {
                   onChange={(iso) => {
                     setFormStartDate(iso);
                     if (
-                      formSession === "AM" ||
-                      formSession === "PM" ||
+                      isSingleDaySession(formSession) ||
                       (formEndDate && formEndDate < iso)
                     ) {
                       setFormEndDate(iso);
@@ -1404,7 +1469,7 @@ export default function LeaveScreen() {
                   presentation="inline"
                   minDate={formStartDate || undefined}
                   onChange={(iso) => {
-                    if (formSession === "AM" || formSession === "PM") {
+                    if (isSingleDaySession(formSession)) {
                       setFormEndDate(formStartDate || iso);
                       return;
                     }
@@ -1413,14 +1478,86 @@ export default function LeaveScreen() {
                 />
               </View>
 
+              {formSession === "HOURS" && (
+                <View style={styles.inputGroup}>
+                  <View style={{ flexDirection: "row", gap: 12 }}>
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={[
+                          styles.inputLabel,
+                          { color: theme.textSecondary },
+                        ]}
+                      >
+                        {t("leave.fromTime")}
+                      </Text>
+                      <TextInput
+                        style={[
+                          styles.textInput,
+                          {
+                            color: theme.textMain,
+                            borderColor: theme.border,
+                            backgroundColor: theme.background,
+                          },
+                        ]}
+                        placeholder="08:30"
+                        placeholderTextColor={theme.textSecondary}
+                        keyboardType="numbers-and-punctuation"
+                        maxLength={5}
+                        value={formFromTime}
+                        onChangeText={setFormFromTime}
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={[
+                          styles.inputLabel,
+                          { color: theme.textSecondary },
+                        ]}
+                      >
+                        {t("leave.toTime")}
+                      </Text>
+                      <TextInput
+                        style={[
+                          styles.textInput,
+                          {
+                            color: theme.textMain,
+                            borderColor: theme.border,
+                            backgroundColor: theme.background,
+                          },
+                        ]}
+                        placeholder="08:30"
+                        placeholderTextColor={theme.textSecondary}
+                        keyboardType="numbers-and-punctuation"
+                        maxLength={5}
+                        value={formToTime}
+                        onChangeText={setFormToTime}
+                      />
+                    </View>
+                  </View>
+                  <Text
+                    style={[
+                      styles.balanceSubText,
+                      { color: theme.textSecondary, marginTop: 6 },
+                    ]}
+                  >
+                    {t("leave.hoursHint")}
+                  </Text>
+                </View>
+              )}
+
               <View style={styles.previewRow}>
                 {previewLoading ? (
                   <ActivityIndicator size="small" color={theme.primary} />
                 ) : (
                   <Text style={[styles.previewText, { color: theme.primary }]}>
-                    {t("leave.previewDays", {
-                      n: formatDays(previewTotalDays ?? 0),
-                    })}
+                    {formSession === "HOURS"
+                      ? t("leave.previewHours", {
+                          h: formatDays(previewTotalHours ?? 0),
+                          n: formatDays(previewTotalDays ?? 0),
+                        })
+                      : t("leave.previewDays", {
+                          n: formatDays(previewTotalDays ?? 0),
+                        })}
                   </Text>
                 )}
               </View>

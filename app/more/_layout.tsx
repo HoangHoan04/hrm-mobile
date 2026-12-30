@@ -81,6 +81,13 @@ export default function MoreLayout() {
         name="attendance-complaints"
         options={{ title: t("more.complaints") }}
       />
+      <Stack.Screen name="my-tasks" options={{ title: t("more.myTasks") }} />
+      <Stack.Screen name="my-shifts" options={{ title: t("more.myShifts") }} />
+      <Stack.Screen name="expenses" options={{ title: t("more.expenses") }} />
+      <Stack.Screen
+        name="salary-inquiries"
+        options={{ title: t("salary.myInquiries") }}
+      />
       <Stack.Screen name="ot" options={{ title: t("more.ot") }} />
       <Stack.Screen
         name="team-calendar"

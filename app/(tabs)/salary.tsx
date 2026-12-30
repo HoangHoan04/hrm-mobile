@@ -1,10 +1,12 @@
 import { DrawerMenuButton } from "@/components/layout/drawer";
 import { toMonthStart } from "@/components/ui/calendar";
 import { Colors } from "@/constants/common/Colors";
+import { getApiErrorMessage } from "@/features/common";
 import { useSalaryDetail } from "@/features/more/hooks/useSalaryDetail";
 import { useSalary } from "@/features/salary/hooks/useSalary";
 import type {
   MobileSalaryStatus,
+  SalaryLineView,
   SalaryPeriodView,
 } from "@/features/salary/types";
 import { showToastError } from "@/helper/ToastEventEmitter";
@@ -12,11 +14,11 @@ import { useLanguageStore } from "@/store/languageStore";
 import { useThemeStore } from "@/store/themeStore";
 
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Linking,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -56,8 +58,12 @@ export default function SalaryScreen() {
   const insets = useSafeAreaInsets();
   const { t } = useLanguageStore();
   const { periods, loading, refreshing, refetch } = useSalary();
-  const { detail, loading: detailLoading, fetchDetail, fetchPayslipHtml } =
-    useSalaryDetail();
+  const {
+    detail,
+    loading: detailLoading,
+    fetchDetail,
+    fetchPayslipUrl,
+  } = useSalaryDetail();
   const [openingPayslip, setOpeningPayslip] = useState(false);
 
   const [currentMonth, setCurrentMonth] = useState(() =>
@@ -174,35 +180,34 @@ export default function SalaryScreen() {
 
   const mask = "••••••••";
 
-  const openPdf = async () => {
-    if (!currentPeriod?.payslipPdfUrl) return;
-    try {
-      await Linking.openURL(currentPeriod.payslipPdfUrl);
-    } catch {
-      //! ignore
-    }
-  };
-
-  const openPayslipHtml = async () => {
+  const openPayslip = async () => {
     if (!currentPeriod?.id) return;
     setOpeningPayslip(true);
     try {
-      const result = await fetchPayslipHtml(currentPeriod.id);
-      if (result.url) {
-        await Linking.openURL(result.url);
-        return;
-      }
-      if (result.html) {
-        const dataUrl = `data:text/html;charset=utf-8,${encodeURIComponent(result.html)}`;
-        await WebBrowser.openBrowserAsync(dataUrl);
-        return;
-      }
-      showToastError(t("salary.loadFailed"));
-    } catch {
-      showToastError(t("salary.loadFailed"));
+      await WebBrowser.openBrowserAsync(
+        await fetchPayslipUrl(currentPeriod.id),
+      );
+    } catch (err) {
+      showToastError(getApiErrorMessage(err, "salary.loadFailed"));
     } finally {
       setOpeningPayslip(false);
     }
+  };
+
+  const askAbout = (line?: SalaryLineView) => {
+    if (!currentPeriod?.id) return;
+    router.push({
+      pathname: "/more/salary-inquiries",
+      params: {
+        salaryId: currentPeriod.id,
+        lineItemId: line?.id ?? "",
+        itemLabel: line ? resolveItemLabel(t, line.label) : "",
+        period: t("salary.monthLabel", {
+          m: currentPeriod.month,
+          y: currentPeriod.year,
+        }),
+      },
+    });
   };
 
   return (
@@ -450,7 +455,13 @@ export default function SalaryScreen() {
                   ]}
                 >
                   {currentPeriod.incomeItems.map((item, idx) => (
-                    <View key={`${item.label}-${idx}`} style={styles.lineRow}>
+                    <TouchableOpacity
+                      key={item.id ?? `${item.label}-${idx}`}
+                      style={styles.lineRow}
+                      onPress={() => askAbout(item)}
+                      accessibilityHint={t("salary.askLine")}
+                      activeOpacity={0.6}
+                    >
                       <Text
                         style={[
                           styles.lineLabel,
@@ -462,7 +473,13 @@ export default function SalaryScreen() {
                       <Text style={[styles.lineValue, { color: "#10B981" }]}>
                         {amountVisible ? `+${formatMoney(item.amount)}` : mask}
                       </Text>
-                    </View>
+                      <Ionicons
+                        name="help-circle-outline"
+                        size={16}
+                        color={theme.textSecondary}
+                        style={{ marginLeft: 8 }}
+                      />
+                    </TouchableOpacity>
                   ))}
                 </View>
               )}
@@ -519,7 +536,13 @@ export default function SalaryScreen() {
                   ]}
                 >
                   {currentPeriod.deductionItems.map((item, idx) => (
-                    <View key={`${item.label}-${idx}`} style={styles.lineRow}>
+                    <TouchableOpacity
+                      key={item.id ?? `${item.label}-${idx}`}
+                      style={styles.lineRow}
+                      onPress={() => askAbout(item)}
+                      accessibilityHint={t("salary.askLine")}
+                      activeOpacity={0.6}
+                    >
                       <Text
                         style={[
                           styles.lineLabel,
@@ -531,7 +554,13 @@ export default function SalaryScreen() {
                       <Text style={[styles.lineValue, { color: "#EF4444" }]}>
                         {amountVisible ? formatMoney(item.amount) : mask}
                       </Text>
-                    </View>
+                      <Ionicons
+                        name="help-circle-outline"
+                        size={16}
+                        color={theme.textSecondary}
+                        style={{ marginLeft: 8 }}
+                      />
+                    </TouchableOpacity>
                   ))}
                 </View>
               )}
@@ -568,27 +597,10 @@ export default function SalaryScreen() {
               </View>
             )}
 
-            {!!currentPeriod.payslipPdfUrl && (
-              <TouchableOpacity
-                style={[styles.pdfBtn, { borderColor: theme.primary }]}
-                activeOpacity={0.7}
-                onPress={openPdf}
-              >
-                <Ionicons
-                  name="document-text-outline"
-                  size={18}
-                  color={theme.primary}
-                />
-                <Text style={[styles.pdfBtnText, { color: theme.primary }]}>
-                  {t("salary.viewPdf")}
-                </Text>
-              </TouchableOpacity>
-            )}
-
             <TouchableOpacity
               style={[styles.pdfBtn, { borderColor: theme.primary }]}
               activeOpacity={0.7}
-              onPress={openPayslipHtml}
+              onPress={openPayslip}
               disabled={openingPayslip || detailLoading}
             >
               {openingPayslip ? (
@@ -596,16 +608,48 @@ export default function SalaryScreen() {
               ) : (
                 <>
                   <Ionicons
-                    name="globe-outline"
+                    name="document-text-outline"
                     size={18}
                     color={theme.primary}
                   />
                   <Text style={[styles.pdfBtnText, { color: theme.primary }]}>
-                    {t("salary.viewHtml")}
+                    {t("salary.viewPdf")}
                   </Text>
                 </>
               )}
             </TouchableOpacity>
+
+            <Text style={[styles.askHint, { color: theme.textSecondary }]}>
+              {t("salary.askHint")}
+            </Text>
+            <View style={styles.askRow}>
+              <TouchableOpacity
+                style={[
+                  styles.pdfBtn,
+                  styles.askBtn,
+                  { borderColor: theme.border },
+                ]}
+                activeOpacity={0.7}
+                onPress={() => askAbout()}
+              >
+                <Text style={[styles.pdfBtnText, { color: theme.textMain }]}>
+                  {t("salary.askWhole")}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.pdfBtn,
+                  styles.askBtn,
+                  { borderColor: theme.border },
+                ]}
+                activeOpacity={0.7}
+                onPress={() => router.push("/more/salary-inquiries")}
+              >
+                <Text style={[styles.pdfBtnText, { color: theme.textMain }]}>
+                  {t("salary.myInquiries")}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </>
         )}
 
@@ -868,7 +912,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  lineLabel: { fontSize: 13, fontWeight: "500" },
+  lineLabel: { fontSize: 13, fontWeight: "500", flex: 1 },
   lineValue: { fontSize: 13, fontWeight: "700" },
 
   compareCard: {
@@ -891,8 +935,11 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: 16,
     paddingVertical: 13,
-    marginBottom: 24,
+    marginBottom: 14,
   },
+  askHint: { fontSize: 12, textAlign: "center", marginBottom: 10 },
+  askRow: { flexDirection: "row", gap: 10 },
+  askBtn: { flex: 1 },
   pdfBtnText: { fontSize: 13, fontWeight: "700" },
 
   sectionTitle: {
